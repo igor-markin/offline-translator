@@ -50,6 +50,8 @@ object Glossary {
         return out.toString()
     }
 
+    private fun he(text: String, replace: String) =
+        Rule(Stage.HE, Regex(hebrewWord(literal(text))), replace, mark = false, line = text)
     private fun ru(pattern: String, replace: String) = Rule(Stage.RU, Regex(word(pattern)), replace, line = pattern)
     private fun en(pattern: String, replace: String, mark: Boolean = true) =
         Rule(Stage.EN, Regex(word(pattern)), replace, mark, pattern)
@@ -59,6 +61,10 @@ object Glossary {
      * Israeli Russian news. Applied in order, after the user's file.
      */
     val BUILT_IN: List<Rule> = listOf(
+        // Hebrew replaced in place before the first model: «הר המכוש» came out «Гора Миннесс», «Мише Нетанце»
+        // (Iran item of 07.12); English left in the Hebrew keeps its case through both models («горе Пикакс»)
+        he("הר המכוש", "Mount Pickaxe"),
+
         // English between the models, replaced in place: a mark has no case and moves the words around it («ЦАХАЛ
         // бойца», «МАДА группа», measured on the news of 07.12), so the built-in rules give the second model English it
         // translates well, and the Russian rules below finish it. Marks are for the user's rules.
@@ -109,6 +115,14 @@ object Glossary {
         ru("в качестве (?:карты|разменной монеты)(?=\\s+на\\s+переговорах)", "в качестве козыря"),
         ru("в качестве разменной монеты", "в качестве козыря на переговорах"),
         ru("карта(?=\\s+на\\s+переговорах)", "козырь"),
+        // Iran item of 07.12: Mount Kolang Gaz La by Natanz, «гора Кирка» in Russian news
+        ru("Маунт\\s+Пикакс\\p{L}*", "Гора «Кирка»"),
+        ru("Пикакс\\p{L}*", "«Кирка»"),
+        ru("Натаназ(\\p{L}*)", "Натанз$1"),
+        ru("(?:Мох?амм?[ае]д|Мух?амм?[ае]д)(а|у|ом|е)?\\s+Ислами", "Мохаммад$1 Эслами"),
+        ru("Ислами", "Эслами"),
+        ru("(?:Муджатба|Муджтаба|Моджатба)", "Моджтаба"),
+        ru("добавил(а|и)?\\s+(?:с\\s+)?(?:презрение|презрением)", "пренебрежительно добавил$1"),
         ru("(резко|жестко|жёстко)\\s+напал(а|и)?\\s+на", "резко раскритиковал$2"),
     )
 
@@ -166,8 +180,18 @@ object Glossary {
     fun fixRussian(text: String, rules: List<Rule>): String {
         var out = text
         for (r in rules) if (r.stage == Stage.RU) out = r.find.replace(out) { expand(r.replace, it) }
-        return out
+        return quotes(out)
     }
+
+    /**
+     * Straight quotes as Russian ones: «"Гора «Кирка»? …»» came out of the second model with both kinds (07.12). An
+     * opening quote stands at the start or after a space or bracket, a closing one before a space, a sign or the end.
+     */
+    fun quotes(text: String): String =
+        text.replace(OPEN_QUOTE, "«").replace(CLOSE_QUOTE, "»")
+
+    private val OPEN_QUOTE = Regex("(?<=^|[\\s(\\[:—–-])\"(?=\\S)")
+    private val CLOSE_QUOTE = Regex("(?<=\\S)\"(?=$|[\\s.,;:!?)\\]…—–-])")
 
     /** The translator keeps a number as it is: 9301, 9302… */
     const val MARK_BASE = 9301
