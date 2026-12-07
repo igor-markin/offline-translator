@@ -15,7 +15,7 @@ cat > "$STUB/android/log.h" <<'H'
 #define __android_log_print(level, tag, ...) (fprintf(stderr, __VA_ARGS__), fprintf(stderr, "\n"))
 H
 # x86 Linux has no BLAS here, and Marian aborts in sgemm without one: float products go through ruy, as on the phone.
-cmake -S scripts/host-jni -B build/host-jni -DCMAKE_BUILD_TYPE=Release -DUSE_RUY_SGEMM=ON -DBERGAMOT_SRC="$PWD/third_party/translations/inference" -DSTUB="$STUB" >/dev/null
+cmake -S scripts/host-jni -B build/host-jni -DCMAKE_BUILD_TYPE=Release -DUSE_RUY=ON -DUSE_RUY_SGEMM=ON -DBERGAMOT_SRC="$PWD/third_party/translations/inference" -DSTUB="$STUB" >/dev/null
 cmake --build build/host-jni --target bergamot_jni -j3 >/dev/null
 cp build/host-jni/libbergamot_jni.* "$OUT/"
 rm -rf "$STUB"

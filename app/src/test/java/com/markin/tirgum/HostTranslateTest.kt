@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * The real engine on this computer (scripts/host_jni.sh) with the real models:
- * ./gradlew testReleaseUnitTest -Phost.lib=<dir> -Phost.models=<dir with heen/ and enru/>. Skipped without them.
+ * ./gradlew testDebugUnitTest -Phost.lib=<dir> -Phost.models=<dir with heen/ and enru/>. Skipped without them.
  */
 class HostTranslateTest {
     private val models = System.getProperty("host.models")?.let { File(it) }
@@ -24,5 +24,7 @@ class HostTranslateTest {
         assertTrue(out.contains("https://t.me/yediotnews25"))
         assertTrue(out.contains("ШАБАК"))
         assertTrue(!out.contains("Шин"))
+        assertTrue(out.contains("Михаэля Шемеша"))
+        assertTrue(out.contains("Гофмана"))
     }
 }

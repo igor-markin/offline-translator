@@ -14,6 +14,13 @@ class TextTest {
         assertEquals(listOf("שלום עולם", "ראו", "עכשיו"), pieces.filter { it.translate }.map { it.text })
     }
 
+    @Test fun bulletsAndHeadingsApart() {
+        val s = " - דיווח: האלוף ניצן אלון הוא המועמד\nשעה: 10:30"
+        val pieces = Text.split(s)
+        assertEquals(s, pieces.joinToString("") { it.before + it.text + it.after })
+        assertEquals(listOf("דיווח:", "האלוף ניצן אלון הוא המועמד", "שעה: 10:30"), pieces.filter { it.translate }.map { it.text })
+    }
+
     @Test fun languageByLetters() {
         assertEquals("he", Text.language("ראש השב״כ", null))
         assertEquals("ru", Text.language("Привет, мир", "he"))

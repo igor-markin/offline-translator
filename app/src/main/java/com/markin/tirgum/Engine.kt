@@ -46,29 +46,64 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
     @Synchronized
     fun translate(text: String, from: String?, to: String): String {
         val pieces = Text.split(text)
-        val rules = rules()
-        // by language: the pieces and their marks
+        val rules = if (to == "ru") rules() else emptyList()
         val jobs = pieces.withIndex().filter { it.value.translate }.groupBy { Text.language(it.value.text, from) }
         val out = pieces.map { it.text }.toMutableList()
         for ((lang, items) in jobs) {
             if (lang == to) continue
             val (a, b) = route(lang, to) ?: throw Unavailable(lang)
-            val marked = items.map { if (lang == "he" && to == "ru") Glossary.mark(it.value.text, rules) else it.value.text to emptyList() }
-            val first = run(a, b, marked.map { it.first })
-            val again = mutableListOf<Int>()
+            val texts = items.map { it.value.text }
+            val done = when {
+                to != "ru" -> run(a, b, texts)
+                lang == "en" -> toRussian(a, texts.map { Item(it) }, rules)
+                b == 0L -> run(a, 0, texts)
+                else -> toRussian(b, toEnglish(a, texts, rules), rules)
+            }.toMutableList<String?>()
+            // marks lost at every try: the piece plainly, without the dictionary's marks
+            val lost = done.indices.filter { done[it] == null }
+            if (lost.isNotEmpty()) {
+                val plain = run(a, b, lost.map { texts[it] })
+                for ((j, k) in lost.withIndex()) done[k] = plain[j]
+            }
             for ((k, item) in items.withIndex()) {
-                val terms = marked[k].second
-                val res = if (terms.isEmpty()) first[k] else Glossary.unmark(first[k], terms)
-                if (res == null) again += k else out[item.index] = res
+                out[item.index] = if (to == "ru") Glossary.fixRussian(done[k]!!, rules) else done[k]!!
             }
-            if (again.isNotEmpty()) {
-                // a mark lost on the way: those pieces without the Hebrew terms
-                val plain = run(a, b, again.map { items[it].value.text })
-                for ((j, k) in again.withIndex()) out[items[k].index] = plain[j]
-            }
-            if (to == "ru") for (item in items) out[item.index] = Glossary.fixRussian(out[item.index], rules)
         }
         return pieces.indices.joinToString("") { pieces[it].before + out[it] + pieces[it].after }
+    }
+
+    /** English on its way to Russian: the text and the Russian of the marks in it (9301…). */
+    private class Item(val text: String, val ru: List<String> = emptyList())
+
+    /** Hebrew into English with the Hebrew rules; a piece that lost a mark is translated again without them. */
+    private fun toEnglish(model: Long, texts: List<String>, rules: List<Rule>): List<Item> {
+        val marked = texts.map { Glossary.mark(it, rules, Stage.HE) }
+        val en = run(model, 0, marked.map { it.first })
+        val items = en.indices.map { Item(en[it], marked[it].second) }.toMutableList()
+        val lost = items.indices.filter { !Glossary.keeps(items[it].text, items[it].ru) }
+        if (lost.isNotEmpty()) {
+            val plain = run(model, 0, lost.map { texts[it] })
+            for ((j, k) in lost.withIndex()) items[k] = Item(plain[j])
+        }
+        return items
+    }
+
+    /**
+     * English into Russian with the English rules, marks numbered after those already in the English. A piece that
+     * lost a mark goes again with only the in-place English fixes; null when even that loses a Hebrew mark.
+     */
+    private fun toRussian(model: Long, items: List<Item>, rules: List<Rule>): List<String?> {
+        val marked = items.map { Glossary.mark(it.text, rules, Stage.EN, first = it.ru.size) }
+        val out = run(model, 0, marked.map { it.first })
+        val res = items.indices.map { Glossary.unmark(out[it], items[it].ru + marked[it].second) }.toMutableList()
+        val noMarks = rules.filter { it.stage == Stage.EN && !it.mark }
+        val again = res.indices.filter { res[it] == null }
+        if (again.isNotEmpty()) {
+            val texts = again.map { Glossary.mark(items[it].text, noMarks, Stage.EN).first }
+            val out2 = run(model, 0, texts)
+            for ((j, k) in again.withIndex()) res[k] = Glossary.unmark(out2[j], items[k].ru)
+        }
+        return res
     }
 
     private fun run(a: Long, b: Long, texts: List<String>): List<String> =
@@ -141,9 +176,23 @@ object Text {
         val start = s.indexOfFirst { !it.isWhitespace() && !isInvisible(it) }
         if (start < 0) { out += Piece("", s, "", false); return }
         val end = s.indexOfLast { !it.isWhitespace() && !isInvisible(it) } + 1
-        val core = s.substring(start, end)
-        out += Piece(s.substring(0, start), core, s.substring(end), core.any { it.isLetter() })
+        var before = s.substring(0, start)
+        var core = s.substring(start, end)
+        // a list mark stays as it is
+        BULLET.find(core)?.let { if (it.range.last + 1 < core.length) { before += it.value; core = core.substring(it.range.last + 1) } }
+        // «דיווח: …», «ארה"ב: …»: the second model drops a short heading before a colon («Report: Major General…»
+        // → «Ницан Алон…», measured 07.12), so the heading goes as a piece of its own
+        val head = HEAD.find(core)
+        if (head != null) {
+            out += Piece(before, head.groupValues[1], "", true)
+            before = head.groupValues[2]
+            core = core.substring(head.range.last + 1)
+        }
+        out += Piece(before, core, s.substring(end), core.any { it.isLetter() })
     }
+
+    private val BULLET = Regex("^[-–—•*·]\\s+")
+    private val HEAD = Regex("^([^\\s:]+(?:\\s[^\\s:]+){0,2}:)(\\s+)(?=\\S+(?:\\s+\\S+){2})")
 
     private fun isInvisible(c: Char) = c == '​' || c == '‎' || c == '‏' || c == '﻿'
 

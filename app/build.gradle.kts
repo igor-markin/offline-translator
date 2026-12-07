@@ -60,7 +60,12 @@ android {
         // HostTranslateTest: -Phost.lib=<dir of scripts/host_jni.sh> -Phost.models=<dir with heen/ and enru/>
         unitTests.all { test ->
             project.findProperty("host.models")?.let { test.systemProperty("host.models", it) }
-            project.findProperty("host.lib")?.let { test.systemProperty("java.library.path", it) }
+            project.findProperty("host.lib")?.let {
+                test.systemProperty("java.library.path", it)
+                // the engine sets its own signal handlers over Java's; libjsig chains them
+                test.environment("LD_PRELOAD", "${System.getProperty("java.home")}/lib/libjsig.so")
+                test.jvmArgs("-Dstdout.encoding=UTF-8")
+            }
             test.outputs.upToDateWhen { false }
             test.testLogging { showStandardStreams = true }
         }
