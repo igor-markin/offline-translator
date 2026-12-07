@@ -22,10 +22,34 @@ class Tirgum private constructor(context: Context) {
 
     val engine = Engine({ store.dirs() }, { rules() })
 
+    /** What Forkgram asked of the service: the screen shows it, so it is clear who translates. */
+    val stats = Stats(context.getSharedPreferences("stats", Context.MODE_PRIVATE))
+
     companion object {
         @Volatile private var instance: Tirgum? = null
         fun get(context: Context): Tirgum = instance ?: synchronized(this) {
             instance ?: Tirgum(context.applicationContext).also { instance = it }
         }
     }
+}
+
+/** Count of the service's translations, and the last one: when, how long, how many characters, or its error. */
+class Stats(private val prefs: android.content.SharedPreferences) {
+    data class Last(val count: Int, val at: Long, val chars: Int, val ms: Long, val error: String?)
+
+    @Synchronized
+    fun record(chars: Int, ms: Long, error: String?) {
+        prefs.edit()
+            .putInt("count", prefs.getInt("count", 0) + 1)
+            .putLong("at", System.currentTimeMillis())
+            .putInt("chars", chars)
+            .putLong("ms", ms)
+            .putString("error", error)
+            .apply()
+    }
+
+    fun last() = Last(
+        prefs.getInt("count", 0), prefs.getLong("at", 0), prefs.getInt("chars", 0), prefs.getLong("ms", 0),
+        prefs.getString("error", null),
+    )
 }

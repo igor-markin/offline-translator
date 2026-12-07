@@ -28,6 +28,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +38,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -70,6 +75,21 @@ private fun Screen(app: Tirgum) {
                 "Translation Engine → Offline Translator.",
             style = MaterialTheme.typography.bodyMedium,
         )
+
+        // ---- Forkgram ----
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Запросы от Forkgram", fontWeight = FontWeight.SemiBold)
+                var last by remember { mutableStateOf(app.stats.last()) }
+                LaunchedEffect(Unit) { while (true) { last = app.stats.last(); delay(2000) } }
+                if (last.count == 0) Text("Пока ни одного: Forkgram сюда не обращался.")
+                else {
+                    val time = SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault()).format(Date(last.at))
+                    Text("Переводов: ${last.count}. Последний: $time, ${last.chars} знаков, ${last.ms} мс.")
+                    last.error?.let { Text("⚠️ Ошибка: $it", color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        }
 
         // ---- Models ----
         Card(Modifier.fillMaxWidth()) {

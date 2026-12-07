@@ -25,15 +25,19 @@ class TranslationService : Service() {
             val app = Tirgum.get(this@TranslationService)
             worker.execute {
                 val to = Text.code(toLanguage) ?: "ru"
+                val t0 = System.nanoTime()
+                fun ms() = (System.nanoTime() - t0) / 1_000_000
                 try {
-                    val t0 = System.nanoTime()
                     val out = app.engine.translate(text, Text.code(fromLanguage), to)
-                    Log.d(TAG, "translated ${text.length} chars ${fromLanguage ?: "?"}→$to in ${(System.nanoTime() - t0) / 1_000_000} ms")
+                    Log.d(TAG, "translated ${text.length} chars ${fromLanguage ?: "?"}→$to in ${ms()} ms")
+                    app.stats.record(text.length, ms(), null)
                     callback.onTranslationResult(out)
                 } catch (e: Engine.Unavailable) {
+                    app.stats.record(text.length, ms(), e.message)
                     callback.onTranslationError(error(ErrorType.DETECTED_BUT_UNAVAILABLE, e.language, e.message))
                 } catch (e: Throwable) {
                     Log.e(TAG, "translate failed", e)
+                    app.stats.record(text.length, ms(), e.message ?: e.toString())
                     callback.onTranslationError(error(ErrorType.UNEXPECTED, null, e.message))
                 }
             }
