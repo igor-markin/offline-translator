@@ -25,6 +25,9 @@ class Tirgum private constructor(context: Context) {
     /** What Forkgram asked of the service: the screen shows it, so it is clear who translates. */
     val stats = Stats(context.getSharedPreferences("stats", Context.MODE_PRIVATE))
 
+    /** The last translations, source and result, for review (Igor 07.12). */
+    val journal = Journal(File(context.getExternalFilesDir(null) ?: context.filesDir, "journal.txt"))
+
     private val settings = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     /** A line at the end of every translation for Forkgram: by this app, which version (Igor 07.12). On by default. */
@@ -32,9 +35,14 @@ class Tirgum private constructor(context: Context) {
         get() = settings.getBoolean("signature", true)
         set(value) { settings.edit().putBoolean("signature", value).apply() }
 
+    /** Keep [journal]. On by default. */
+    var journaling: Boolean
+        get() = settings.getBoolean("journal", true)
+        set(value) { settings.edit().putBoolean("journal", value).apply() }
+
     val version: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
 
-    /** The signature itself: «Tirgum 1.0.2 · офлайн». */
+    /** The signature itself: «— Tirgum 1.0.4 · офлайн». */
     fun signed(text: String) = if (signature && text.isNotBlank()) "$text\n\n— Tirgum $version · офлайн" else text
 
     companion object {
