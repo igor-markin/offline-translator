@@ -31,17 +31,27 @@ class TranslationService : Service() {
                     val out = app.engine.translate(text, Text.code(fromLanguage), to)
                     Log.d(TAG, "translated ${text.length} chars ${fromLanguage ?: "?"}→$to in ${ms()} ms")
                     app.stats.record(text.length, ms(), null)
+                    keep(app, text, fromLanguage, to, ms(), out, null)
                     callback.onTranslationResult(app.signed(out))
                 } catch (e: Engine.Unavailable) {
                     app.stats.record(text.length, ms(), e.message)
+                    keep(app, text, fromLanguage, to, ms(), null, e.message)
                     callback.onTranslationError(error(ErrorType.DETECTED_BUT_UNAVAILABLE, e.language, e.message))
                 } catch (e: Throwable) {
                     Log.e(TAG, "translate failed", e)
                     app.stats.record(text.length, ms(), e.message ?: e.toString())
+                    keep(app, text, fromLanguage, to, ms(), null, e.message ?: e.toString())
                     callback.onTranslationError(error(ErrorType.UNEXPECTED, null, e.message))
                 }
             }
         }
+    }
+
+    /** Into the journal; a journal that cannot be written does not stop the translation. */
+    private fun keep(app: Tirgum, text: String, from: String?, to: String, ms: Long, out: String?, error: String?) {
+        if (!app.journaling) return
+        try { app.journal.add(text, from, to, ms, out, error, app.version) }
+        catch (e: Throwable) { Log.e(TAG, "journal failed", e) }
     }
 
     private fun error(type: Byte, language: String?, message: String?) = TranslationError().apply {

@@ -28,5 +28,15 @@
                 <action android:name="dev.davidv.translator.ITranslationService" />
             </intent-filter>
         </service>
+        <!-- the journal file for «Поделиться журналом» -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.journal"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/journal_paths" />
+        </provider>
     </application>
 </manifest>

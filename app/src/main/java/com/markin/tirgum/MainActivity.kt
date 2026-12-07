@@ -48,6 +48,19 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Sends the journal file to another app (Telegram, mail): Igor sends it for review. */
+private fun android.content.Context.shareJournal() {
+    val file = Tirgum.get(this).journal.file
+    if (!file.isFile) return
+    val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.journal", file)
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        .putExtra(android.content.Intent.EXTRA_SUBJECT, "Журнал Tirgum")
+        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    startActivity(android.content.Intent.createChooser(send, "Журнал переводов").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+}
+
 /** One screen: the models, a test of the translation, the dictionary. Forkgram uses the service, not this screen. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,6 +107,19 @@ private fun Screen(app: Tirgum) {
                     val time = SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault()).format(Date(last.at))
                     Text("Переводов: ${last.count}. Последний: $time, ${last.chars} знаков, ${last.ms} мс.")
                     last.error?.let { Text("⚠️ Ошибка: $it", color = MaterialTheme.colorScheme.error) }
+                }
+                var journaling by remember { mutableStateOf(app.journaling) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Журнал переводов: иврит и перевод, последние ${Journal.KEEP}, только на телефоне", Modifier.weight(1f))
+                    Switch(journaling, { journaling = it; app.journaling = it })
+                }
+                var entries by remember { mutableIntStateOf(app.journal.count()) }
+                LaunchedEffect(last.count) { entries = withContext(Dispatchers.IO) { app.journal.count() } }
+                Text("В журнале: $entries", style = MaterialTheme.typography.bodySmall)
+                if (entries > 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    Button(onClick = { context.shareJournal() }) { Text("Поделиться журналом") }
+                    OutlinedButton(onClick = { app.journal.clear(); entries = 0 }) { Text("Очистить") }
                 }
             }
         }
