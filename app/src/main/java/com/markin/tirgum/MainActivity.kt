@@ -1,0 +1,167 @@
+package com.markin.tirgum
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** One screen: the models, a test of the translation, the dictionary. Forkgram uses the service, not this screen. */
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val app = Tirgum.get(this)
+        setContent {
+            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+                Surface(Modifier.fillMaxSize()) { Screen(app) }
+            }
+        }
+    }
+}
+
+private fun mb(bytes: Long) = "%.1f МБ".format(bytes / 1_000_000.0)
+
+@Composable
+private fun Screen(app: Tirgum) {
+    val scope = rememberCoroutineScope()
+    var refresh by remember { mutableIntStateOf(0) }
+    Column(
+        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text("Переводчик для Forkgram", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Без сети, на движке Firefox. Иврит и английский → русский. В Forkgram: Настройки → Язык → " +
+                "Translation Engine → Offline Translator.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        // ---- Models ----
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Модели", fontWeight = FontWeight.SemiBold)
+                for (p in Packs.ALL) {
+                    var progress by remember { mutableStateOf<Float?>(null) }
+                    var error by remember { mutableStateOf<String?>(null) }
+                    val ready = remember(refresh) { app.store.isReady(p) }
+                    Column {
+                        Text("${p.label}, версия ${p.version}, ${mb(p.size)}")
+                        Text(if (ready) "✅ Скачана, проверена" else "⬇️ Не скачана", style = MaterialTheme.typography.bodySmall)
+                        error?.let { Text("⚠️ $it", color = MaterialTheme.colorScheme.error) }
+                        val pr = progress
+                        if (pr != null) {
+                            LinearProgressIndicator(progress = { pr }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                        } else if (!ready) {
+                            Button(onClick = {
+                                error = null
+                                progress = 0f
+                                scope.launch {
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            app.store.download(p) { done, all -> progress = done.toFloat() / all }
+                                        }
+                                    } catch (e: Exception) {
+                                        error = e.message ?: e.toString()
+                                    }
+                                    progress = null
+                                    refresh++
+                                }
+                            }) { Text("Скачать") }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---- Test ----
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Проверить перевод", fontWeight = FontWeight.SemiBold)
+                var input by remember { mutableStateOf("ראש השב״כ דוד זיני") }
+                var output by remember { mutableStateOf("") }
+                var busy by remember { mutableStateOf(false) }
+                OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth().heightIn(min = 96.dp), label = { Text("Текст") })
+                Button(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        output = withContext(Dispatchers.IO) {
+                            val t0 = System.nanoTime()
+                            try {
+                                val out = app.engine.translate(input, null, "ru")
+                                "$out\n\n(${(System.nanoTime() - t0) / 1_000_000} мс)"
+                            } catch (e: Engine.Unavailable) {
+                                "⚠️ Сначала скачай модели выше."
+                            } catch (e: Throwable) {
+                                "⚠️ ${e.message ?: e}"
+                            }
+                        }
+                        busy = false
+                    }
+                }) { Text(if (busy) "Перевожу…" else "Перевести") }
+                if (output.isNotEmpty()) SelectionContainer { Text(output) }
+            }
+        }
+
+        // ---- Dictionary ----
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Словарь правок", fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Твои правки идут первыми, потом встроенные (${Glossary.BUILT_IN.size}: ШАБАК, «сместить», имена…).",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                var text by remember {
+                    mutableStateOf(if (app.glossaryFile.isFile) app.glossaryFile.readText() else Glossary.EXAMPLE)
+                }
+                var status by remember { mutableStateOf("") }
+                OutlinedTextField(text, { text = it; status = "" }, Modifier.fillMaxWidth().heightIn(min = 200.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        val (rules, errors) = Glossary.parse(text)
+                        app.glossaryFile.writeText(text)
+                        status = if (errors.isEmpty()) "✅ Сохранено, правил: ${rules.size}"
+                        else "⚠️ Сохранено, но не понял строки:\n" + errors.joinToString("\n")
+                    }) { Text("Сохранить") }
+                    OutlinedButton(onClick = { text = Glossary.EXAMPLE; status = "" }) { Text("Образец") }
+                }
+                if (status.isNotEmpty()) Text(status)
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}

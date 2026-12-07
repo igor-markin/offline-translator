@@ -1,0 +1,32 @@
+cmake_minimum_required(VERSION 3.22)
+project("tirgum" C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+if(NOT DEFINED BERGAMOT_SRC)
+    message(FATAL_ERROR "BERGAMOT_SRC is not set; run scripts/fetch-deps.sh")
+endif()
+
+# Firefox's translator engine (mozilla/translations inference/, v0.6.0), built as in Hebrew Live.
+set(COMPILE_PYTHON OFF CACHE BOOL "" FORCE)
+set(COMPILE_WASM OFF CACHE BOOL "" FORCE)
+set(COMPILE_TESTS OFF CACHE BOOL "" FORCE)
+set(COMPILE_UNIT_TESTS OFF CACHE BOOL "" FORCE)
+set(SSPLIT_COMPILE_LIBRARY_ONLY ON CACHE BOOL "" FORCE)
+set(SSPLIT_USE_INTERNAL_PCRE2 ON CACHE BOOL "" FORCE)
+set(COMPILE_LIBRARY_ONLY ON CACHE BOOL "" FORCE)
+set(USE_MKL OFF CACHE BOOL "" FORCE)
+set(GIT_SUBMODULE OFF CACHE BOOL "" FORCE)
+set(USE_SENTENCEPIECE ON CACHE BOOL "" FORCE)
+set(USE_STATIC_LIBS ON CACHE BOOL "" FORCE)
+set(USE_FBGEMM OFF CACHE BOOL "" FORCE)
+set(USE_DOXYGEN OFF CACHE BOOL "" FORCE)
+set(BUILD_ARCH "armv8.2-a" CACHE STRING "" FORCE)
+# Marian sets its ARM definitions for marian-fork/ only; the translator's own sources sit beside it and need them too.
+add_compile_definitions(ARM FMA SSE)
+add_compile_options(-flax-vector-conversions)
+add_subdirectory(${BERGAMOT_SRC} bergamot EXCLUDE_FROM_ALL)
+add_library(bergamot_jni SHARED bergamot_jni.cpp)
+target_link_libraries(bergamot_jni PRIVATE bergamot-translator-source log)
+target_link_options(bergamot_jni PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384 -s)
