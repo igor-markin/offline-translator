@@ -23,8 +23,8 @@ android {
         minSdk = 33
         targetSdk = 36
         // Above F-Droid's Offline Translator (322), so its client does not offer that app over this one.
-        versionCode = 10002
-        versionName = "1.0.1"
+        versionCode = 10003
+        versionName = "1.0.2"
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild {
             cmake {
