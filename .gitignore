@@ -5,3 +5,6 @@ local.properties
 third_party/
 *.apk
 .idea/
+.cxx/
+app/.cxx/
+.kotlin/

@@ -1,0 +1,4 @@
+-keepclasseswithmembernames,includedescriptorclasses class * { native <methods>; }
+-keep class com.markin.tirgum.** { *; }
+-keep class dev.davidv.translator.** { *; }
+-dontobfuscate
