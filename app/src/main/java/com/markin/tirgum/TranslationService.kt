@@ -31,7 +31,7 @@ class TranslationService : Service() {
                     val out = app.engine.translate(text, Text.code(fromLanguage), to)
                     Log.d(TAG, "translated ${text.length} chars ${fromLanguage ?: "?"}→$to in ${ms()} ms")
                     app.stats.record(text.length, ms(), null)
-                    callback.onTranslationResult(out)
+                    callback.onTranslationResult(app.signed(out))
                 } catch (e: Engine.Unavailable) {
                     app.stats.record(text.length, ms(), e.message)
                     callback.onTranslationError(error(ErrorType.DETECTED_BUT_UNAVAILABLE, e.language, e.message))

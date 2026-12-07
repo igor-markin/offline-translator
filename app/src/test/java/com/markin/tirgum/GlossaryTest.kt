@@ -71,4 +71,13 @@ class GlossaryTest {
         assertEquals("ШАБАК", Glossary.fixRussian("Шин Бет", rules))
         assertEquals("5 \$", Glossary.fixRussian("цена", rules))
     }
+
+    @Test fun iranItem() {
+        val fix = { s: String -> Glossary.fixRussian(s, Glossary.BUILT_IN) }
+        assertEquals("«Гора «Кирка»? Нет».", fix("\"Маунт Пикакс? Нет»."))
+        assertEquals("о горе «Кирка» недалеко от Натанза", fix("о горе Пикакс недалеко от Натаназа"))
+        assertEquals("Мохаммада Эслами, и Эслами пренебрежительно добавил", fix("Мохамеда Ислами, и Ислами добавил презрение"))
+        assertEquals("лидер Моджтаба Хаменеи", fix("лидер Муджатба Хаменеи"))
+        assertEquals("сказал: «Это гора».", fix("сказал: \"Это гора\"."))
+    }
 }

@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -35,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -82,6 +84,11 @@ private fun Screen(app: Tirgum) {
                 Text("Запросы от Forkgram", fontWeight = FontWeight.SemiBold)
                 var last by remember { mutableStateOf(app.stats.last()) }
                 LaunchedEffect(Unit) { while (true) { last = app.stats.last(); delay(2000) } }
+                var signature by remember { mutableStateOf(app.signature) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Подпись «— Tirgum ${app.version} · офлайн» в конце перевода", Modifier.weight(1f))
+                    Switch(signature, { signature = it; app.signature = it })
+                }
                 if (last.count == 0) Text("Пока ни одного: Forkgram сюда не обращался.")
                 else {
                     val time = SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault()).format(Date(last.at))
