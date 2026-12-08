@@ -99,7 +99,7 @@ class GlossaryTest {
         assertEquals(listOf("«Яхадут ха-Тора»", "ШАС"), he("צוות המו\"מ של יהדות התורה, ובש\"ס").second)
         // the party Yashar: in quotes, with «!», after «מפלגת» or «מו"מ של»; the word «straight» stays
         assertEquals(listOf("«Яшар!»"), he("נערך לחתימה כבר הערב, ב\"ישר!\" מבקשים").second)
-        assertEquals("נערך לחתימה כבר הערב, ב9301 מבקשים", he("נערך לחתימה כבר הערב, ב\"ישר!\" מבקשים").first)
+        assertEquals("נערך לחתימה כבר הערב, במפלגת 9301 מבקשים", he("נערך לחתימה כבר הערב, ב\"ישר!\" מבקשים").first)
         assertEquals(listOf("«Яшар!»"), he("הדוברות של מפלגת \"ישר\" סירבה").second)
         assertEquals(listOf("«Яшар!»"), he("צוותי המו״מ של ישר ויהדות").second)
         assertEquals(listOf("«Яшар!»"), he("לקדם מו\"מ עם מפלגת ישר").second)
@@ -114,5 +114,6 @@ class GlossaryTest {
         assertEquals("lawyer Uri Applebom", en("Adv. Uri Applebom"))
         assertEquals("The Hermon resort will open", en("The Hermon site will open"))
         assertEquals("258 тысяч шекелей, Фото: сайт Хермон. Мерц подчеркнул", fix("258 тысяч шекелов, Фото: сайт Hermon. Марч подчеркнул"))
+        assertEquals("Хермон в белом, на Хермоне", fix("Гермон в белом, на Гермоне"))
     }
 }
