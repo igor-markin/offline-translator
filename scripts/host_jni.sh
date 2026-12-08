@@ -4,7 +4,7 @@
 # Uses the translator engine checkout of scripts/fetch-deps.sh (third_party/translations/inference).
 set -e
 cd "$(dirname "$0")/.."
-OUT=$(realpath -m "$1"); mkdir -p "$OUT"
+mkdir -p "$1"; OUT=$(cd "$1" && pwd)  # macOS realpath has no -m
 STUB=$(mktemp -d); mkdir -p "$STUB/android"
 cat > "$STUB/android/log.h" <<'H'
 #pragma once

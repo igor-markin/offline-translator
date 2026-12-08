@@ -92,4 +92,28 @@ class GlossaryTest {
         assertEquals("лидер Моджтаба Хаменеи", fix("лидер Муджатба Хаменеи"))
         assertEquals("сказал: «Это гора».", fix("сказал: \"Это гора\"."))
     }
+
+    @Test fun journalOf0812() {
+        fun he(s: String) = Glossary.mark(s, Glossary.BUILT_IN, Stage.HE)
+        assertEquals("הרב הירש הודיע לרב לנדו ולח\"כי 9301 כי" to listOf("«Дегель ха-Тора»"), he("הרב הירש הודיע לרב לנדו ולח\"כי דגל התורה כי"))
+        assertEquals(listOf("«Яхадут ха-Тора»", "ШАС"), he("צוות המו\"מ של יהדות התורה, ובש\"ס").second)
+        // the party Yashar: in quotes, with «!», after «מפלגת» or «מו"מ של»; the word «straight» stays
+        assertEquals(listOf("«Яшар!»"), he("נערך לחתימה כבר הערב, ב\"ישר!\" מבקשים").second)
+        assertEquals("נערך לחתימה כבר הערב, במפלגת 9301 מבקשים", he("נערך לחתימה כבר הערב, ב\"ישר!\" מבקשים").first)
+        assertEquals(listOf("«Яшар!»"), he("הדוברות של מפלגת \"ישר\" סירבה").second)
+        assertEquals(listOf("«Яшар!»"), he("צוותי המו״מ של ישר ויהדות").second)
+        assertEquals(listOf("«Яшар!»"), he("לקדם מו\"מ עם מפלגת ישר").second)
+        assertEquals(emptyList<String>(), he("הלך ישר הביתה").second)
+        // Merz, not the month and not the party Meretz
+        assertEquals(listOf("Фридрих Мерц", "Мерц"), he("קנצלר גרמניה, פרידריך מרץ, אמר. קנצלר גרמניה מרץ נגד").second)
+        assertEquals(emptyList<String>(), he("במרץ 2026 ומפלגת מרצ").second)
+        assertEquals(listOf("Разбираемся"), he("עושים סדר:").second)
+        assertEquals("ראש המטה הכללי בהדלקת נר עם פצועי צה”ל", he("הרמטכ”ל בהדלקת נר עם פצועי צה”ל").first)
+        fun en(s: String) = Glossary.mark(s, Glossary.BUILT_IN, Stage.EN).first
+        assertEquals("all incumbent Knesset members, Knesset member Yaakov Asher", en("all incumbent MKs, MK Yaakov Asher"))
+        assertEquals("lawyer Uri Applebom", en("Adv. Uri Applebom"))
+        assertEquals("The Hermon resort will open", en("The Hermon site will open"))
+        assertEquals("258 тысяч шекелей, Фото: сайт Хермон. Мерц подчеркнул", fix("258 тысяч шекелов, Фото: сайт Hermon. Марч подчеркнул"))
+        assertEquals("Хермон в белом, на Хермоне", fix("Гермон в белом, на Гермоне"))
+    }
 }

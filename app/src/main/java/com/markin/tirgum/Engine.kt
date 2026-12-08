@@ -19,12 +19,17 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
     fun ensureLoaded(): Set<String> {
         val now = dirs()
         if (now != loadedFrom) {
+            val t0 = System.nanoTime()
             close()
             for ((pair, dir) in now) models[pair] = NativeBergamot.load(config(dir))
             loadedFrom = now
+            loadMs += (System.nanoTime() - t0) / 1_000_000
         }
         return models.keys
     }
+
+    /** Milliseconds spent loading models since a translation last took them (journal of 08.12: slow first call). */
+    private var loadMs = 0L
 
     /** `from` → `to` is possible with the models here. */
     @Synchronized
@@ -40,7 +45,7 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
     }
 
     /** A translation and, for Hebrew, the English between the two models (with the dictionary's marks), for the journal. */
-    data class Result(val text: String, val english: String?, val cached: Boolean = false)
+    data class Result(val text: String, val english: String?, val cached: Boolean = false, val loadMs: Long = 0)
 
     /**
      * The last translations: Forkgram asks again for the same message when it is scrolled back (journal of 07.12: 49
@@ -61,9 +66,10 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
     fun translateTraced(text: String, from: String?, to: String): Result {
         val rules = if (to == "ru") rules() else emptyList()
         ensureLoaded()
+        val load = loadMs.also { loadMs = 0 }
         val key = "${from ?: ""}|$to|${System.identityHashCode(rules)}|$loadedFrom|$text"
-        cache[key]?.let { return it.copy(cached = true) }
-        return work(text, from, to, rules).also { cache[key] = it }
+        cache[key]?.let { return it.copy(cached = true, loadMs = load) }
+        return work(text, from, to, rules).also { cache[key] = it }.copy(loadMs = load)
     }
 
     /**
