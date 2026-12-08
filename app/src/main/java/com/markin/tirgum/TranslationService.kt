@@ -17,12 +17,22 @@ import java.util.concurrent.Executors
  * Forkgram asks for a screenful of messages at once (journal of 08.12: 8 messages at 16:13:34, the last ready 16 s
  * later), so the journal shows how long each waited. Several messages in one call of the engine were tried (Mac
  * 08.12, big he→en, 29 messages): not faster (35,8 s against 35,1 s) and a different Russian in 26 of 29, so no.
+ *
+ * Journal of 1.0.8 (08.12 18:55): 26 requests in 5 s, 19 of them already translated, and those waited 4,1–4,7 s in
+ * the queue. So a repeat is answered from the cache right away, and a text already waiting in the queue is not
+ * queued again: it gets the answer of the one in the queue.
  */
 class TranslationService : Service() {
     private val worker = Executors.newSingleThreadExecutor()
+    /** The journal file is written whole: off the binder thread for the answers from the cache. */
+    private val writer = Executors.newSingleThreadExecutor()
+
+    /** Requests waiting for the same translation, by [Request.key]; the first is the one in the queue. */
+    private val pending = HashMap<String, MutableList<Request>>()
 
     private class Request(val text: String, val from: String?, val to: String, val callback: ITranslationCallback) {
         val at = System.nanoTime()
+        val key = "${from ?: ""}|$to|$text"
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
@@ -31,29 +41,65 @@ class TranslationService : Service() {
         override fun translate(text: String?, fromLanguage: String?, toLanguage: String?, callback: ITranslationCallback?) {
             if (text == null || callback == null) return
             val req = Request(text, fromLanguage, Text.code(toLanguage) ?: "ru", callback)
+            if (fromCache(req)) return
+            synchronized(pending) {
+                pending[req.key]?.let { it += req; return }
+                pending[req.key] = mutableListOf(req)
+            }
             worker.execute { run(req) }
         }
+    }
+
+    /** A repeat of a recent translation, answered at once; false when it has to be translated. */
+    private fun fromCache(req: Request): Boolean {
+        val app = Tirgum.get(this)
+        val res = try { app.engine.cached(req.text, Text.code(req.from), req.to) } catch (e: Throwable) { null } ?: return false
+        app.stats.record(req.text.length, 0, null)
+        answer { req.callback.onTranslationResult(app.signed(res.text)) }
+        val t = System.nanoTime()
+        writer.execute { keep(app, req, t, 0, res.text, null, res) }
+        return true
     }
 
     private fun run(req: Request) {
         val app = Tirgum.get(this)
         val t0 = System.nanoTime()
         fun ms() = (System.nanoTime() - t0) / 1_000_000
+        var res: Engine.Result? = null
+        var failure: Throwable? = null
         try {
-            val res = app.engine.translateTraced(req.text, Text.code(req.from), req.to)
+            res = app.engine.translateTraced(req.text, Text.code(req.from), req.to)
             Log.d(TAG, "translated ${req.text.length} chars ${req.from ?: "?"}→${req.to} in ${ms()} ms")
-            app.stats.record(req.text.length, ms(), null)
-            keep(app, req, t0, ms(), res.text, null, res)
-            answer { req.callback.onTranslationResult(app.signed(res.text)) }
-        } catch (e: Engine.Unavailable) {
-            app.stats.record(req.text.length, ms(), e.message)
-            keep(app, req, t0, ms(), null, e.message)
-            answer { req.callback.onTranslationError(error(ErrorType.DETECTED_BUT_UNAVAILABLE, e.language, e.message)) }
         } catch (e: Throwable) {
-            Log.e(TAG, "translate failed", e)
-            app.stats.record(req.text.length, ms(), e.message ?: e.toString())
-            keep(app, req, t0, ms(), null, e.message ?: e.toString())
-            answer { req.callback.onTranslationError(error(ErrorType.UNEXPECTED, null, e.message)) }
+            if (e !is Engine.Unavailable) Log.e(TAG, "translate failed", e)
+            failure = e
+        }
+        val ms = ms()
+        val end = System.nanoTime()
+        // the first in the list is this request; the others came while it waited and get the same answer
+        val all = synchronized(pending) { pending.remove(req.key) } ?: listOf(req)
+        for ((i, r) in all.withIndex()) {
+            val first = i == 0
+            val took = if (first) ms else 0
+            // the journal's «очередь»: for the first, until the engine took it; for the others, the whole wait
+            val from = if (first) t0 else end
+            val done = res
+            if (done != null) {
+                app.stats.record(r.text.length, took, null)
+                answer { r.callback.onTranslationResult(app.signed(done.text)) }
+                keep(app, r, from, took, done.text, null, if (first) done else done.copy(cached = true, loadMs = 0))
+                continue
+            }
+            val e = failure!!
+            val message = if (e is Engine.Unavailable) e.message else e.message ?: e.toString()
+            app.stats.record(r.text.length, took, message)
+            answer {
+                r.callback.onTranslationError(
+                    if (e is Engine.Unavailable) error(ErrorType.DETECTED_BUT_UNAVAILABLE, e.language, e.message)
+                    else error(ErrorType.UNEXPECTED, null, e.message),
+                )
+            }
+            keep(app, r, from, took, null, message)
         }
     }
 
@@ -85,6 +131,7 @@ class TranslationService : Service() {
 
     override fun onDestroy() {
         worker.shutdown()
+        writer.shutdown()
         super.onDestroy()
     }
 

@@ -116,4 +116,31 @@ class GlossaryTest {
         assertEquals("258 тысяч шекелей, Фото: сайт Хермон. Мерц подчеркнул", fix("258 тысяч шекелов, Фото: сайт Hermon. Марч подчеркнул"))
         assertEquals("Хермон в белом, на Хермоне", fix("Гермон в белом, на Гермоне"))
     }
+
+    @Test fun journalOf108() {
+        fun he(s: String) = Glossary.mark(s, Glossary.BUILT_IN, Stage.HE)
+        // Merz named once: a bare «מרץ» further on is the chancellor; «במרץ» (in March) and «מרצ» stay
+        val merz = he("קנצלר גרמניה, פרידריך מרץ, נשא הצהרה. בדבריו ציין מרץ כי במרץ 2026 ומרצ")
+        assertEquals("קנצלר גרמניה, 9301, נשא הצהרה. בדבריו ציין הקנצלר 9302 כי במרץ 2026 ומרצ", merz.first)
+        assertEquals(listOf("Фридрих Мерц", "Мерц"), merz.second)
+        assertEquals(emptyList<String>(), he("בדבריו ציין מרץ כי").second)
+        assertEquals("קנצלר גרמניה 9301 בהצהרה", he("קנצלר גרמניה מרץ בהצהרה").first)
+        // names
+        assertEquals("Hili Tropper החליט, הפוסט של Tropper, לטרופר", he("חילי טרופר החליט, הפוסט של טרופר, לטרופר").first)
+        assertEquals("(Doron Kadosh)", he("(דורון קדוש)").first)
+        assertEquals(listOf("Гали Бахарав-Миара"), he("היועצת המשפטית לממשלה, גלי בהרב־מיארה, הודיעה").second)
+        assertEquals(listOf("ЯМАМ", "Луис Хар", "Фернандо Марман"), he("בבסיס הימ\"מ: לואיס הר ופרננדו מרמן נפגשו").second)
+        fun en(s: String) = Glossary.mark(s, Glossary.BUILT_IN, Stage.EN).first
+        assertEquals("informed Shabak chief David Zini", en("informed Shin Bet Chief of Staff David Zini"))
+        assertEquals("from 09:00 in the morning \"General closure\"", en("from 09:00 a.m. \"General closure\""))
+        assertEquals("report to the 100 hotline.", en("report to dispatch 100."))
+        assertEquals("*Exclusive report by Yoli Barim, News 13*", en("*Exclusive exposure of Yoli Barim, News 13*"))
+        assertEquals("A moving encounter at the base", en("An exciting encounter at the base"))
+        assertEquals("before the swearing-in on Thursday; the swearing-in of the government", en("before the inauguration on Thursday; the inauguration of the government"))
+        val fix = { s: String -> Glossary.fixRussian(s, Glossary.BUILT_IN) }
+        assertEquals("Корпус Тропера, Тропера, Тропер", fix("Корпус Тропперса, Троппера, Троппер"))
+        assertEquals("Гиди Вайц в «Гаарец»: Как показала «Гаарец»", fix("Гвиди Вайц в «Гаарец»: Как показала Haaretz"))
+        assertEquals("Шломо Канаевский, сын Хаима Канаевского", fix("Шломо Каниевский, сын Хаима Кеньевского"))
+        assertEquals("Сообщение в Иране: Танкер", fix("Отчет в Иране: Танкер"))
+    }
 }

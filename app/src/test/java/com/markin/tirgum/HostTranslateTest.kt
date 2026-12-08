@@ -52,4 +52,21 @@ class HostTranslateTest {
         for (w in listOf("«Яхадут ха-Тора»", "«Дегель ха-Тора»", "«Яшар!»", "Мерц", "Разбираемся")) assertTrue("missing $w", all.contains(w))
         for (w in listOf("флага Торы", "Марч", "Мерец", "MKs", "Adv.", "шекелов", "Начальник штаба")) assertTrue("unexpected $w", !all.contains(w))
     }
+
+    /** Igor's journal of Tirgum 1.0.8 (08.12 evening, 19 messages), with the dictionary of 1.0.9. */
+    @Test fun journalOf108() {
+        assumeTrue(models != null && File(models, "heen/model.bin").isFile)
+        val dirs = mapOf("heen" to File(models, "heen"), "enru" to File(models, "enru"))
+        val news = text("journal-2026-12-08-v108.txt").split("\n\n=====\n\n").map { it.trim() }
+        val engine = Engine({ dirs }, { Glossary.BUILT_IN })
+        engine.ensureLoaded()
+        val t0 = System.nanoTime()
+        val out = news.map { engine.translateTraced(it, null, "ru") }
+        println("---- ${news.size} messages, ${(System.nanoTime() - t0) / 1_000_000} ms ----")
+        for (k in news.indices) println("== $k\n${out[k].english}\n--\n${out[k].text}")
+        val all = out.joinToString("\n") { it.text }
+        for (w in listOf("Тропер", "Кадош", "Бахарав-Миара", "Хагоэль", "ЯМАМ", "Канаевск")) assertTrue("missing $w", all.contains(w))
+        for (w in listOf("Мерец", "Корпус", "Святой", "начальнику штаба", "Haaretz", "Yoli")) assertTrue("unexpected $w", !all.contains(w))
+        assertTrue("marks in the English", out.none { (it.english ?: "").contains(Regex("\\b93\\d\\d\\b")) })
+    }
 }
