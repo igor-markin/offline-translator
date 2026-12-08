@@ -58,6 +58,9 @@ object Glossary {
     /** A Hebrew regular expression replaced in place, still Hebrew, by words the models translate well. */
     private fun heFix(pattern: String, replace: String) =
         Rule(Stage.HE, Regex(hebrewWord(pattern)), replace, mark = false, line = pattern)
+    /** As [heMark] with a regular expression. */
+    private fun heMarkRe(pattern: String, russian: String) =
+        Rule(Stage.HE, Regex(hebrewWord(pattern)), russian, mark = true, line = pattern)
     private fun ru(pattern: String, replace: String) = Rule(Stage.RU, Regex(word(pattern)), replace, line = pattern)
     private fun en(pattern: String, replace: String, mark: Boolean = true) =
         Rule(Stage.EN, Regex(word(pattern)), replace, mark, pattern)
@@ -85,6 +88,20 @@ object Glossary {
         heMark("שפת אמת", "Сфат Эмет"),
         heMark("חדשות 12", "«Новости 12»"),
         heMark("כאן חדשות", "«Кан Новости»"),
+        // journal of 08.12 (Tirgum 1.0.6–1.0.7, big he→en): parties came out «комитеты флага Торы», «иудаизм Торы»,
+        // «еврейство Торы», «прямой стороной», «Яшара», «Ясира», «Ешер», «на «Да!»», «ША»; the names do not decline
+        heMark("דגל התורה", "«Дегель ха-Тора»"),
+        heMark("יהדות התורה", "«Яхадут ха-Тора»"),
+        heMark("ש\"ס", "ШАС"),
+        // «ישר» is also the word «straight»: the party only in quotes, with «!», or after «מפלגת» / «מו"מ של»
+        heMarkRe("[\"״”“]ישר!?[\"״”“]|ישר!|(?<=מפלגת\\s)ישר|(?<=מו[\"״]מ\\sשל\\s)ישר", "«Яшар!»"),
+        // the German chancellor came out «Мерец», «Марч»; «מרצ» with a plain צ is the Israeli party Meretz
+        heMark("פרידריך מרץ", "Фридрих Мерц"),
+        heMarkRe("(?<=גרמניה,?\\s)מרץ", "Мерц"),
+        // a heading of explainers («Making order:» → «Заказ:»)
+        heMark("עושים סדר", "Разбираемся"),
+        // «Chief of Staff» came out «Начальник штаба»: the full title goes to the models
+        heFix("רמטכ[\"״”“]ל", "ראש המטה הכללי"),
 
         // English between the models, replaced in place: a mark has no case and moves the words around it («ЦАХАЛ
         // бойца», «МАДА группа», measured on the news of 07.12), so the built-in rules give the second model English it
@@ -104,6 +121,11 @@ object Glossary {
         en("Sgt\\.", "Sergeant", mark = false),
         en("res\\.", "reserve", mark = false),
         en("Dr\\.", "Dr", mark = false),
+        // journal of 08.12: «MKs», «Adv.» stayed English in the Russian
+        en("MKs", "Knesset members", mark = false),
+        en("MK", "Knesset member", mark = false),
+        en("Adv\\.", "lawyer", mark = false),
+        en("Hermon\\s+site", "Hermon resort", mark = false),
 
         // Russian
         ru("Шин[-‑–\\s]?[БбШш]\\p{L}*|ШАШин\\p{L}*", "ШАБАК"),
@@ -138,6 +160,10 @@ object Glossary {
         ru("((?:млн|млрд|тыс)\\.?|миллион\\p{L}*|миллиард\\p{L}*)\\s+(?:нити|шейк\\p{L}*|шейков)", "$1 шекелей"),
         ru("(?:Гоффман|Гуфман)(\\p{L}*)", "Гофман$1"),
         ru("зини", "Зини"),
+        // journal of 08.12
+        ru("шекелов", "шекелей"),
+        ru("Hermon", "Хермон"),
+        ru("Марч(а|у|ем|е)?", "Мерц$1"),
         ru("председател(ь|я|ю|ем|е)\\s+Яшар[а]?!?", "председател$1 партии «Яшар!»"),
         ru("создани(е|я|ю|ем|и)(?=\\s+(?:нового\\s+)?правительства)", "формировани$1"),
         ru("в качестве (?:карты|разменной монеты)(?=\\s+на\\s+переговорах)", "в качестве козыря"),

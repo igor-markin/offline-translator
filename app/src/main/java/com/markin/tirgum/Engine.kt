@@ -8,7 +8,7 @@ import java.io.File
  *
  * A message is cut into pieces: by lines, and around links and @names, which stay as they are. Each piece is
  * translated from its own language (a Russian line stays Russian), all pieces of one message in one batch.
- * Calls are serialized: one at a time.
+ * Calls are serialized: one at a time; several messages can go in one call ([translateBatch]).
  */
 class Engine(private val dirs: () -> Map<String, File>, private val rules: () -> List<Rule>) : AutoCloseable {
     private val models = HashMap<String, Long>()
@@ -19,12 +19,17 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
     fun ensureLoaded(): Set<String> {
         val now = dirs()
         if (now != loadedFrom) {
+            val t0 = System.nanoTime()
             close()
             for ((pair, dir) in now) models[pair] = NativeBergamot.load(config(dir))
             loadedFrom = now
+            loadMs += (System.nanoTime() - t0) / 1_000_000
         }
         return models.keys
     }
+
+    /** Milliseconds spent loading models since the last [translateBatch] took them (journal of 08.12: slow first call). */
+    private var loadMs = 0L
 
     /** `from` → `to` is possible with the models here. */
     @Synchronized
@@ -40,7 +45,7 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
     }
 
     /** A translation and, for Hebrew, the English between the two models (with the dictionary's marks), for the journal. */
-    data class Result(val text: String, val english: String?, val cached: Boolean = false)
+    data class Result(val text: String, val english: String?, val cached: Boolean = false, val loadMs: Long = 0)
 
     /**
      * The last translations: Forkgram asks again for the same message when it is scrolled back (journal of 07.12: 49
@@ -57,13 +62,27 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
     fun translate(text: String, from: String?, to: String): String = translateTraced(text, from, to).text
 
     /** As [translate], with the English of the Hebrew pieces; a repeat of a recent call comes from the cache. */
+    fun translateTraced(text: String, from: String?, to: String): Result = translateBatch(listOf(text), from, to)[0]
+
+    /**
+     * Several messages in one call of the engine: Forkgram asks for a screenful at once, and one batch is faster than
+     * the same messages one by one (Mac 08.12, big he→en on 4 cores: 1,0 s a message in a batch, 1,3 s alone). Each
+     * from the cache when it is there. [Result.loadMs] of the first: the models loaded for this call.
+     */
     @Synchronized
-    fun translateTraced(text: String, from: String?, to: String): Result {
+    fun translateBatch(texts: List<String>, from: String?, to: String): List<Result> {
         val rules = if (to == "ru") rules() else emptyList()
         ensureLoaded()
-        val key = "${from ?: ""}|$to|${System.identityHashCode(rules)}|$loadedFrom|$text"
-        cache[key]?.let { return it.copy(cached = true) }
-        return work(text, from, to, rules).also { cache[key] = it }
+        val load = loadMs.also { loadMs = 0 }
+        fun key(text: String) = "${from ?: ""}|$to|${System.identityHashCode(rules)}|$loadedFrom|$text"
+        val out = texts.map { t -> cache[key(t)]?.copy(cached = true) }.toMutableList()
+        val todo = out.indices.filter { out[it] == null }.map { texts[it] }.distinct()
+        if (todo.isNotEmpty()) {
+            val done = todo.zip(work(todo, from, to, rules)).toMap()
+            for ((t, r) in done) cache[key(t)] = r
+            for (i in out.indices) if (out[i] == null) out[i] = done[texts[i]]
+        }
+        return out.mapIndexed { i, r -> if (i == 0 && load > 0) r!!.copy(loadMs = load) else r!! }
     }
 
     /**
@@ -76,11 +95,11 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
         ensureLoaded()
         try {
             NativeBergamot.setThreads(cores.first())
-            work(text, "he", "ru", rules)
+            work(listOf(text), "he", "ru", rules)
             return cores.map { n ->
                 NativeBergamot.setThreads(n)
                 val t0 = System.nanoTime()
-                work(text, "he", "ru", rules)
+                work(listOf(text), "he", "ru", rules)
                 n to (System.nanoTime() - t0) / 1_000_000
             }
         } finally {
@@ -88,39 +107,50 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
         }
     }
 
-    private fun work(text: String, from: String?, to: String, rules: List<Rule>): Result {
-        val pieces = Text.split(text)
-        val jobs = pieces.withIndex().filter { it.value.translate }.groupBy { Text.language(it.value.text, from) }
-        val out = pieces.map { it.text }.toMutableList()
-        val english = pieces.map { it.text }.toMutableList()
-        var hebrew = false
+    /** A piece to translate: which message, which piece of it, its text. */
+    private class Ref(val message: Int, val index: Int, val text: String)
+
+    private fun work(texts: List<String>, from: String?, to: String, rules: List<Rule>): List<Result> {
+        val pieces = texts.map { Text.split(it) }
+        val refs = pieces.flatMapIndexed { m, list ->
+            list.withIndex().filter { it.value.translate }.map { Ref(m, it.index, it.value.text) }
+        }
+        val jobs = refs.groupBy { Text.language(it.text, from) }
+        val out = pieces.map { list -> list.map { it.text }.toMutableList() }
+        val english = pieces.map { list -> list.map { it.text }.toMutableList() }
+        val hebrew = BooleanArray(texts.size)
         for ((lang, items) in jobs) {
             if (lang == to) continue
             val (a, b) = route(lang, to) ?: throw Unavailable(lang)
-            val texts = items.map { it.value.text }
+            val src = items.map { it.text }
             val done = when {
-                to != "ru" -> run(a, b, texts)
-                lang == "en" -> toRussian(a, texts.map { Item(it) }, rules)
-                b == 0L -> run(a, 0, texts)
+                to != "ru" -> run(a, b, src)
+                lang == "en" -> toRussian(a, src.map { Item(it) }, rules)
+                b == 0L -> run(a, 0, src)
                 else -> {
-                    val en = toEnglish(a, texts, rules)
-                    hebrew = true
-                    for ((k, item) in items.withIndex()) english[item.index] = en[k].text
+                    val en = toEnglish(a, src, rules)
+                    for ((k, item) in items.withIndex()) {
+                        english[item.message][item.index] = en[k].text
+                        hebrew[item.message] = true
+                    }
                     toRussian(b, en, rules)
                 }
             }.toMutableList<String?>()
             // marks lost at every try: the piece plainly, without the dictionary's marks
             val lost = done.indices.filter { done[it] == null }
             if (lost.isNotEmpty()) {
-                val plain = run(a, b, lost.map { texts[it] })
+                val plain = run(a, b, lost.map { src[it] })
                 for ((j, k) in lost.withIndex()) done[k] = plain[j]
             }
             for ((k, item) in items.withIndex()) {
-                out[item.index] = if (to == "ru") Glossary.fixRussian(done[k]!!, rules) else done[k]!!
+                out[item.message][item.index] = if (to == "ru") Glossary.fixRussian(done[k]!!, rules) else done[k]!!
             }
         }
-        fun join(list: List<String>) = pieces.indices.joinToString("") { pieces[it].before + list[it] + pieces[it].after }
-        return Result(join(out), if (hebrew) join(english) else null)
+        return texts.indices.map { m ->
+            val p = pieces[m]
+            fun join(list: List<String>) = p.indices.joinToString("") { p[it].before + list[it] + p[it].after }
+            Result(join(out[m]), if (hebrew[m]) join(english[m]) else null)
+        }
     }
 
     /** English on its way to Russian: the text and the Russian of the marks in it (9301…). */
