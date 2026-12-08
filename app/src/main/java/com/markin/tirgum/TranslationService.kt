@@ -55,7 +55,7 @@ class TranslationService : Service() {
         if (!app.journaling) return
         try {
             val model = if (res?.english != null) app.hebrewModel() else null
-            app.journal.add(text, from, to, ms, out, error, app.version, res?.english, model, res?.cached == true)
+            app.journal.add(text, from, to, ms, out, error, app.version, res?.english, model, res?.cached == true, app.threads)
         }
         catch (e: Throwable) { Log.e(TAG, "journal failed", e) }
     }

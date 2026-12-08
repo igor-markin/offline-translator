@@ -66,6 +66,28 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
         return work(text, from, to, rules).also { cache[key] = it }
     }
 
+    /**
+     * The speed test on the screen: [text] into Russian once to warm up, then once per count of [cores], milliseconds
+     * each, past the cache. The engine is left with [after] cores.
+     */
+    @Synchronized
+    fun measure(text: String, cores: List<Int>, after: Int): List<Pair<Int, Long>> {
+        val rules = rules()
+        ensureLoaded()
+        try {
+            NativeBergamot.setThreads(cores.first())
+            work(text, "he", "ru", rules)
+            return cores.map { n ->
+                NativeBergamot.setThreads(n)
+                val t0 = System.nanoTime()
+                work(text, "he", "ru", rules)
+                n to (System.nanoTime() - t0) / 1_000_000
+            }
+        } finally {
+            NativeBergamot.setThreads(after)
+        }
+    }
+
     private fun work(text: String, from: String?, to: String, rules: List<Rule>): Result {
         val pieces = Text.split(text)
         val jobs = pieces.withIndex().filter { it.value.translate }.groupBy { Text.language(it.value.text, from) }

@@ -74,6 +74,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Choices of cores on the screen, and the order of the speed test. */
+private val CORES = listOf(1, 2, 4, 6)
+
+/** The speed test's text: a news item of 07.12 from Igor's channel. */
+private const val SPEED_SAMPLE = "איזנקוט בשיחות סגורות: אחליף את ראש השב״כ זיני ואת ראש המוסד גופמן\n\nלפי דיווח של מיכאל שמש, בשיחות שניהל בימים האחרונים אמר יו\"ר ישר גדי איזנקוט שאחרי הקמת הממשלה הוא יפעל להדחת ראש השב\"כ דוד זיני וראש המוסד רומן גופמן, שמונו ע\"י נתניהו."
+
 private fun mb(bytes: Long) = "%.1f МБ".format(bytes / 1_000_000.0)
 
 @Composable
@@ -186,6 +192,43 @@ private fun Screen(app: Tirgum) {
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )
+                var threads by remember { mutableIntStateOf(app.threads) }
+                Text("Ядер на перевод", Modifier.padding(top = 8.dp), fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (n in CORES) {
+                        if (n == threads) Button(onClick = {}) { Text("$n") }
+                        else OutlinedButton(onClick = { threads = n; app.threads = n }) { Text("$n") }
+                    }
+                }
+                Text(
+                    "1 — как движок Firefox, на одном ядре. Больше ядер: быстрее, но телефон греется сильнее.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                var speed by remember { mutableStateOf("") }
+                var measuring by remember { mutableStateOf(false) }
+                OutlinedButton(enabled = !measuring, onClick = {
+                    measuring = true
+                    speed = ""
+                    scope.launch {
+                        speed = withContext(Dispatchers.IO) {
+                            try {
+                                val model = if (app.hebrewModel() == "big") "большая" else "маленькая"
+                                val res = app.engine.measure(SPEED_SAMPLE, CORES, app.threads)
+                                val one = res.first().second.coerceAtLeast(1)
+                                "Новость ${SPEED_SAMPLE.length} знаков, иврит → русский, модель иврита $model:\n" +
+                                    res.joinToString("\n") { (n, ms) ->
+                                        "ядер $n: $ms мс" + if (n > 1) " (в %.1f раза быстрее)".format(one.toDouble() / ms) else ""
+                                    }
+                            } catch (e: Engine.Unavailable) {
+                                "⚠️ Сначала скачай модели выше."
+                            } catch (e: Throwable) {
+                                "⚠️ ${e.message ?: e}"
+                            }
+                        }
+                        measuring = false
+                    }
+                }) { Text(if (measuring) "Замеряю…" else "Проверить скорость") }
+                if (speed.isNotEmpty()) SelectionContainer { Text(speed, style = MaterialTheme.typography.bodySmall) }
             }
         }
 

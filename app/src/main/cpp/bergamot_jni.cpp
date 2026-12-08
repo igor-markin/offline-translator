@@ -11,6 +11,7 @@
 #include "translator/response_options.h"
 #include "translator/service.h"
 #include "translator/translation_model.h"
+#include "tensors/cpu/ruy_threads.h"
 
 using marian::bergamot::BlockingService;
 using marian::bergamot::Response;
@@ -97,4 +98,10 @@ Java_com_markin_tirgum_NativeBergamot_translateMany(JNIEnv* env, jobject, jlong 
 extern "C" JNIEXPORT void JNICALL
 Java_com_markin_tirgum_NativeBergamot_free(JNIEnv*, jobject, jlong model) {
     delete reinterpret_cast<std::shared_ptr<TranslationModel>*>(model);
+}
+
+// Threads of each matrix multiply on the phone (ruy; scripts/patches/ruy-threads.patch). 1 is the engine's own.
+extern "C" JNIEXPORT void JNICALL
+Java_com_markin_tirgum_NativeBergamot_setThreads(JNIEnv*, jobject, jint threads) {
+    marian::cpu::ruyThreads().store(threads < 1 ? 1 : threads);
 }

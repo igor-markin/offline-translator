@@ -20,4 +20,10 @@ if [ "$(git -C $TR rev-parse HEAD 2>/dev/null || true)" != "$TRANSLATIONS_COMMIT
         git -C $TR submodule update -q --init --recursive --depth 1 "$m"
     done
 fi
+# Tirgum's patches over the engine: applied once, skipped when already there.
+for p in scripts/patches/*.patch; do
+    if git -C $TR apply --reverse --check "$PWD/$p" 2>/dev/null; then continue; fi
+    git -C $TR apply "$PWD/$p"
+    echo "patched: $p"
+done
 echo "engine: $TR @ $TRANSLATIONS_COMMIT"

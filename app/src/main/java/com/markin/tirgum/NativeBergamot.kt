@@ -13,4 +13,7 @@ object NativeBergamot {
     external fun translateMany(first: Long, second: Long, texts: Array<String>): Array<String?>
 
     external fun free(model: Long)
+
+    /** Threads of each matrix multiply (ruy on the phone); 1 is the engine's own. Takes effect on the next call. */
+    external fun setThreads(threads: Int)
 }
