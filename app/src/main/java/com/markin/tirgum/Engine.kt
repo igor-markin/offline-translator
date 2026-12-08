@@ -12,7 +12,7 @@ import java.io.File
  */
 class Engine(private val dirs: () -> Map<String, File>, private val rules: () -> List<Rule>) : AutoCloseable {
     private val models = HashMap<String, Long>()
-    private var loadedFrom: Map<String, File> = emptyMap()
+    @Volatile private var loadedFrom: Map<String, File> = emptyMap()
 
     /** Loads the models that are here now (again when a download added one). */
     @Synchronized
@@ -55,6 +55,23 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Result>?) = size > CACHE
     }
 
+    /** The cache has a lock of its own: [cached] answers while a translation holds the engine. */
+    private val cacheLock = Any()
+
+    private fun key(text: String, from: String?, to: String, rules: List<Rule>) =
+        "${from ?: ""}|$to|${System.identityHashCode(rules)}|$loadedFrom|$text"
+
+    /**
+     * A recent translation of [text], without waiting for the engine; null when there is none. Journal of Tirgum 1.0.8
+     * (08.12): repeats waited in the queue behind real translations, 4,1–4,7 s each, though ready at once.
+     */
+    fun cached(text: String, from: String?, to: String): Result? {
+        val rules = if (to == "ru") rules() else emptyList()
+        if (loadedFrom != dirs()) return null
+        val key = key(text, from, to, rules)
+        return synchronized(cacheLock) { cache[key] }?.copy(cached = true)
+    }
+
     /**
      * [text] into [to]. [from] is a hint for pieces whose language is not clear; null or empty: by the letters.
      * Throws [Unavailable] when a piece needs a model that is not here.
@@ -67,9 +84,11 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
         val rules = if (to == "ru") rules() else emptyList()
         ensureLoaded()
         val load = loadMs.also { loadMs = 0 }
-        val key = "${from ?: ""}|$to|${System.identityHashCode(rules)}|$loadedFrom|$text"
-        cache[key]?.let { return it.copy(cached = true, loadMs = load) }
-        return work(text, from, to, rules).also { cache[key] = it }.copy(loadMs = load)
+        val key = key(text, from, to, rules)
+        synchronized(cacheLock) { cache[key] }?.let { return it.copy(cached = true, loadMs = load) }
+        val res = work(text, from, to, rules)
+        synchronized(cacheLock) { cache[key] = res }
+        return res.copy(loadMs = load)
     }
 
     /**
@@ -111,7 +130,8 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
                 else -> {
                     val en = toEnglish(a, texts, rules)
                     hebrew = true
-                    for ((k, item) in items.withIndex()) english[item.index] = en[k].text
+                    // the journal shows the English with the names of the marks, not 9301 (journal of 1.0.8)
+                    for ((k, item) in items.withIndex()) english[item.index] = Glossary.unmark(en[k].text, en[k].ru) ?: en[k].text
                     toRussian(b, en, rules)
                 }
             }.toMutableList<String?>()
@@ -172,7 +192,7 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
     override fun close() {
         for (m in models.values) NativeBergamot.free(m)
         models.clear()
-        cache.clear()
+        synchronized(cacheLock) { cache.clear() }
         loadedFrom = emptyMap()
     }
 

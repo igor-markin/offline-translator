@@ -43,7 +43,7 @@ object Glossary {
             when (c) {
                 '"', '״', '”', '“' -> out.append("(?:[\"״”“]|׳׳|'')")
                 '\'', '׳', '’' -> out.append("['׳’]")
-                '-', '‑', '–' -> out.append("[-‑–\\s]?")
+                '-', '‑', '–', '־' -> out.append("[-‑–־\\s]?")
                 else -> out.append(Regex.escape(c.toString()))
             }
         }
@@ -98,13 +98,29 @@ object Glossary {
         heFix("(?<=מפלגת\\s)[\"״”“]ישר!?[\"״”“]", "ישר"),
         heFix("([בלמוש]?)[\"״”“]ישר!?[\"״”“]", "$1מפלגת ישר"),
         heMarkRe("ישר!|(?<=מפלגת\\s)ישר|(?<=מו[\"״]מ\\sשל\\s)ישר", "«Яшар!»"),
-        // the German chancellor came out «Мерец», «Марч»; «מרצ» with a plain צ is the Israeli party Meretz
+        // the German chancellor came out «Мерец», «Марч»; «מרצ» with a plain צ is the Israeli party Meretz. Journal of
+        // 1.0.8: «בדבריו ציין מרץ» a line after «פרידריך מרץ» came out «Мерец отметил», so once he is named, a bare
+        // «מרץ» further on is «הקנצלר מרץ» too («במרץ», «in March», keeps its prefix and stays)
+        heFix(
+            "(?<=(?:פרידריך|גרמניה,?)\\sמרץ[\\s\\S]{1,1500})(?<!פרידריך\\s)(?<!גרמניה\\s)(?<!גרמניה,\\s)" +
+                "(?<!הקנצלר\\s)(?<!\\p{L})מרץ",
+            "הקנצלר מרץ",
+        ),
         heMark("פרידריך מרץ", "Фридрих Мерц"),
-        heMarkRe("(?<=גרמניה,?\\s)מרץ", "Мерц"),
+        heMarkRe("(?<=(?:גרמניה,?|הקנצלר)\\s)מרץ", "Мерц"),
         // a heading of explainers («Making order:» → «Заказ:»)
         heMark("עושים סדר", "Разбираемся"),
         // «Chief of Staff» came out «Начальник штаба»: the full title goes to the models
         heFix("רמטכ[\"״”“]ל", "ראש המטה הכללי"),
+        // journal of 1.0.8 (08.12 evening): names both models got wrong. «קדוש» read as «holy» («Святой Дорон»): as
+        // English in the Hebrew it keeps its case. Marks at the start of a heading spoiled it on the Mac (Bahrav-Miara
+        // ate «Гиди Вайц в «Гаарец»:», ЯМАМ gave «Охватывающими встречами по телефону ЯМАМ»), and «Hili Tropper» in the
+        // Hebrew came back «Heli Trooper» in Latin: those are fixed in the English and the Russian below
+        he("דורון קדוש", "Doron Kadosh"),
+        heMark("יעקב חגואל", "Яаков Хагоэль"),
+        heMark("גיל לימון", "Гиль Лимон"),
+        heMark("יואלי ברים", "Йоэли Брим"),
+        heMark("נטורי קרתא", "«Нетурей Карта»"),
 
         // English between the models, replaced in place: a mark has no case and moves the words around it («ЦАХАЛ
         // бойца», «МАДА группа», measured on the news of 07.12), so the built-in rules give the second model English it
@@ -129,6 +145,19 @@ object Glossary {
         en("MK", "Knesset member", mark = false),
         en("Adv\\.", "lawyer", mark = false),
         en("Hermon\\s+site", "Hermon resort", mark = false),
+        // journal of 1.0.8: «Shin Bet Chief of Staff» → «начальнику штаба ШАБАК» (ראש שב"כ, the head); «a.m.» ended a
+        // sentence («с 09:00 утра. «Всеобщее закрытие» на весь Ливан»); «dispatch 100» → «чтобы отправить 100»
+        // with the mark of Hagoel next to it the second model read «(AfD)» as «(Адсан)» (journal of 1.0.8, message 0)
+        en("AfD", "АдГ"),
+        en("Shabak\\s+[Cc]hief\\s+of\\s+[Ss]taff", "Shabak chief", mark = false),
+        en("a\\.m\\.", "in the morning", mark = false),
+        en("p\\.m\\.", "pm", mark = false),
+        en("(?:dispatch(?:er)?|call center|emergency center)\\s+(10[0-6])", "the $1 hotline", mark = false),
+        en("[Ee]xclusive\\s+exposure(?:\\s+of)?", "Exclusive report by", mark = false),
+        // «חילי טרופר» came out «The Tropper Corps», «Heli Trooper», «Trooper expressed», «The Trumper's Post»
+        en("(?:[Tt]he\\s+)?Tropper\\s+Corps|H[ei]li\\s+Tr(?:oo|o|u)m?pp?er", "Hili Tropper", mark = false),
+        en("Tr(?:oo|u)m?per(?='s|\\s+expressed|\\s+said|\\s+wrote)", "Tropper", mark = false),
+        en("(?:the\\s+)?inauguration(?=\\s+of\\s+the\\s+(?:new\\s+)?government|\\s+on\\s+(?:Sun|Mon|Tues|Wednes|Thurs)day)", "the swearing-in", mark = false),
 
         // Russian
         ru("Шин[-‑–\\s]?[БбШш]\\p{L}*|ШАШин\\p{L}*", "ШАБАК"),
@@ -182,6 +211,18 @@ object Glossary {
         ru("(?:Муджатба|Муджтаба|Моджатба)", "Моджтаба"),
         ru("добавил(а|и)?\\s+(?:с\\s+)?(?:презрение|презрением)", "пренебрежительно добавил$1"),
         ru("(резко|жестко|жёстко)\\s+напал(а|и)?\\s+на", "резко раскритиковал$2"),
+        // journal of 1.0.8
+        ru("Тропперс?(\\p{L}*)", "Тропер$1"),
+        ru("H[ei]li\\s+Tr\\p{L}+", "Хили Тропер"),
+        ru("Хели(?=\\s+Тропер)", "Хили"),
+        ru("(?:Берб|Бехрб|Бехарб|Бахарб|Бахрав|Бахарав)[-‑–]Миар(а|ы|е|у|ой)", "Бахарав-Миар$1"),
+        ru("Луис(\\p{L}*)\\s+Херр?(\\p{L}*)", "Луис$1 Хар$2"),
+        ru("Мерман(\\p{L}*)", "Марман$1"),
+        ru("Эксклюзивн\\p{L}*\\s+(?:отч[её]т|экспозици\\p{L}*|разоблачени\\p{L}*)\\s+(?:по|от|о)", "Эксклюзив:"),
+        ru("Гвиди", "Гиди"),
+        ru("[«\"]?Haaretz[»\"]?", "«Гаарец»"),
+        ru("К[аеэ]н[иье]евск(\\p{L}*)", "Канаевск$1"),
+        ru("(?:Отчет|Отчёт)(?=\\s+(?:в|из)\\s+\\p{Lu})", "Сообщение"),
     )
 
     /** The rules of the user's file and the lines it could not read («3: …»). */
