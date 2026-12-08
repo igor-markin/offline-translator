@@ -112,19 +112,14 @@ object Glossary {
         heMark("עושים סדר", "Разбираемся"),
         // «Chief of Staff» came out «Начальник штаба»: the full title goes to the models
         heFix("רמטכ[\"״”“]ל", "ראש המטה הכללי"),
-        // journal of 1.0.8 (08.12 evening): names and words both models got wrong. «חילי» read as «corps» («Корпус
-        // Тропперса», «Пост солдата»), «קדוש» as «holy» («Святой Дорон»): as English in the Hebrew they keep their case
-        he("חילי טרופר", "Hili Tropper"),
-        heFix("(?<!\\p{L})טרופר", "Tropper"),
+        // journal of 1.0.8 (08.12 evening): names both models got wrong. «קדוש» read as «holy» («Святой Дорон»): as
+        // English in the Hebrew it keeps its case. Marks at the start of a heading spoiled it on the Mac (Bahrav-Miara
+        // ate «Гиди Вайц в «Гаарец»:», ЯМАМ gave «Охватывающими встречами по телефону ЯМАМ»), and «Hili Tropper» in the
+        // Hebrew came back «Heli Trooper» in Latin: those are fixed in the English and the Russian below
         he("דורון קדוש", "Doron Kadosh"),
         heMark("יעקב חגואל", "Яаков Хагоэль"),
-        heMark("גלי בהרב-מיארה", "Гали Бахарав-Миара"),
-        heMark("בהרב-מיארה", "Бахарав-Миара"),
         heMark("גיל לימון", "Гиль Лимон"),
         heMark("יואלי ברים", "Йоэли Брим"),
-        heMark("לואיס הר", "Луис Хар"),
-        heMark("פרננדו מרמן", "Фернандо Марман"),
-        heMark("ימ\"מ", "ЯМАМ"),
         heMark("נטורי קרתא", "«Нетурей Карта»"),
 
         // English between the models, replaced in place: a mark has no case and moves the words around it («ЦАХАЛ
@@ -155,9 +150,13 @@ object Glossary {
         en("Shabak\\s+[Cc]hief\\s+of\\s+[Ss]taff", "Shabak chief", mark = false),
         en("a\\.m\\.", "in the morning", mark = false),
         en("p\\.m\\.", "pm", mark = false),
-        en("(?:dispatch|call center|emergency center)\\s+(10[0-6])", "the $1 hotline", mark = false),
+        en("(?:dispatch(?:er)?|call center|emergency center)\\s+(10[0-6])", "the $1 hotline", mark = false),
         en("[Ee]xclusive\\s+exposure(?:\\s+of)?", "Exclusive report by", mark = false),
         en("([Aa])n?\\s+exciting\\s+(encounter|meeting)", "$1 moving $2", mark = false),
+        en("Exciting\\s+(encounter|meeting)", "Moving $1", mark = false),
+        // «חילי טרופר» came out «The Tropper Corps», «Heli Trooper», «Trooper expressed», «The Trumper's Post»
+        en("(?:[Tt]he\\s+)?Tropper\\s+Corps|H[ei]li\\s+Tr(?:oo|o|u)m?pp?er", "Hili Tropper", mark = false),
+        en("Tr(?:oo|u)m?per(?='s|\\s+expressed|\\s+said|\\s+wrote)", "Tropper", mark = false),
         en("(?:the\\s+)?inauguration(?=\\s+of\\s+the\\s+(?:new\\s+)?government|\\s+on\\s+(?:Sun|Mon|Tues|Wednes|Thurs)day)", "the swearing-in", mark = false),
 
         // Russian
@@ -214,6 +213,12 @@ object Glossary {
         ru("(резко|жестко|жёстко)\\s+напал(а|и)?\\s+на", "резко раскритиковал$2"),
         // journal of 1.0.8
         ru("Тропперс?(\\p{L}*)", "Тропер$1"),
+        ru("H[ei]li\\s+Tr\\p{L}+", "Хили Тропер"),
+        ru("Хели(?=\\s+Тропер)", "Хили"),
+        ru("(?:Берб|Бехрб|Бехарб|Бахарб|Бахрав|Бахарав)[-‑–]Миар(а|ы|е|у|ой)", "Бахарав-Миар$1"),
+        ru("Луис(\\p{L}*)\\s+Херр?(\\p{L}*)", "Луис$1 Хар$2"),
+        ru("Мерман(\\p{L}*)", "Марман$1"),
+        ru("Эксклюзивн\\p{L}*\\s+(?:отч[её]т|экспозици\\p{L}*|разоблачени\\p{L}*)\\s+(?:по|от|о)\\s+", "Эксклюзив: "),
         ru("Гвиди", "Гиди"),
         ru("[«\"]?Haaretz[»\"]?", "«Гаарец»"),
         ru("К[аеэ]н[иье]евск(\\p{L}*)", "Канаевск$1"),

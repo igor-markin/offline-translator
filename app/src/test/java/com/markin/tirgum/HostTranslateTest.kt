@@ -65,8 +65,8 @@ class HostTranslateTest {
         println("---- ${news.size} messages, ${(System.nanoTime() - t0) / 1_000_000} ms ----")
         for (k in news.indices) println("== $k\n${out[k].english}\n--\n${out[k].text}")
         val all = out.joinToString("\n") { it.text }
-        for (w in listOf("Тропер", "Кадош", "Бахарав-Миара", "Хагоэль", "ЯМАМ", "Канаевск")) assertTrue("missing $w", all.contains(w))
-        for (w in listOf("Мерец", "Корпус", "Святой", "начальнику штаба", "Haaretz", "Yoli")) assertTrue("unexpected $w", !all.contains(w))
+        for (w in listOf("Хили Тропер", "Кадош", "Бахарав-Миар", "Хагоэль", "Луис Хар", "Канаевск", "Гиди Вайц", "горячую линию 100")) assertTrue("missing $w", all.contains(w))
+        for (w in listOf("Мерец", "Корпус", "Святой", "Солдат", "Трамп", "Heli", "начальнику штаба", "Haaretz", "Yoli", "по телефону", "отчет по")) assertTrue("unexpected $w", !all.contains(w))
         assertTrue("marks in the English", out.none { (it.english ?: "").contains(Regex("\\b93\\d\\d\\b")) })
     }
 }

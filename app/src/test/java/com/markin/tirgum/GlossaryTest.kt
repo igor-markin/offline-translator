@@ -126,20 +126,24 @@ class GlossaryTest {
         assertEquals(emptyList<String>(), he("בדבריו ציין מרץ כי").second)
         assertEquals("קנצלר גרמניה 9301 בהצהרה", he("קנצלר גרמניה מרץ בהצהרה").first)
         // names
-        assertEquals("Hili Tropper החליט, הפוסט של Tropper, לטרופר", he("חילי טרופר החליט, הפוסט של טרופר, לטרופר").first)
         assertEquals("(Doron Kadosh)", he("(דורון קדוש)").first)
-        assertEquals(listOf("Гали Бахарав-Миара"), he("היועצת המשפטית לממשלה, גלי בהרב־מיארה, הודיעה").second)
         // marks go in the order of the rules, not of the text
-        assertEquals(listOf("Луис Хар", "Фернандо Марман", "ЯМАМ"), he("בבסיס הימ\"מ: לואיס הר ופרננדו מרמן נפגשו").second)
         fun en(s: String) = Glossary.mark(s, Glossary.BUILT_IN, Stage.EN).first
         assertEquals("informed Shabak chief David Zini", en("informed Shin Bet Chief of Staff David Zini"))
         assertEquals("from 09:00 in the morning \"General closure\"", en("from 09:00 a.m. \"General closure\""))
         assertEquals("report to the 100 hotline.", en("report to dispatch 100."))
         assertEquals("*Exclusive report by Yoli Barim, News 13*", en("*Exclusive exposure of Yoli Barim, News 13*"))
         assertEquals("A moving encounter at the base", en("An exciting encounter at the base"))
+        assertEquals("Moving meeting at the base", en("Exciting meeting at the base"))
+        assertEquals("report to the 100 hotline.", en("report to dispatcher 100."))
+        assertEquals("Hili Tropper decided; Hili Tropper decided; Tropper expressed; The Tropper's Post", en("Heli Trooper decided; The Tropper Corps decided; Trooper expressed; The Trumper's Post"))
         assertEquals("before the swearing-in on Thursday; the swearing-in of the government", en("before the inauguration on Thursday; the inauguration of the government"))
         val fix = { s: String -> Glossary.fixRussian(s, Glossary.BUILT_IN) }
         assertEquals("Корпус Тропера, Тропера, Тропер", fix("Корпус Тропперса, Троппера, Троппер"))
+        assertEquals("Хили Тропер решил; Хили Тропера", fix("Heli Trooper решил; Хели Тропера"))
+        assertEquals("Гали Бахарав-Миара сообщила Бахарав-Миаре", fix("Гали Берб-Миара сообщила Бехарб-Миаре"))
+        assertEquals("Луис Хар и Фернандо Марман, Луиса Хара", fix("Луис Херр и Фернандо Мерман, Луиса Херра"))
+        assertEquals("*Эксклюзив: Йоэли Брим, Новости 13*", fix("*Эксклюзивный отчет по Йоэли Брим, Новости 13*"))
         assertEquals("Гиди Вайц в «Гаарец»: Как показала «Гаарец»", fix("Гвиди Вайц в «Гаарец»: Как показала Haaretz"))
         assertEquals("Шломо Канаевский, сын Хаима Канаевского", fix("Шломо Каниевский, сын Хаима Кеньевского"))
         assertEquals("Сообщение в Иране: Танкер", fix("Отчет в Иране: Танкер"))
