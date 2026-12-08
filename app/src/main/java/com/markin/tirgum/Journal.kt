@@ -13,10 +13,16 @@ import java.util.Locale
  */
 class Journal(val file: File) {
     @Synchronized
-    fun add(source: String, from: String?, to: String, ms: Long, result: String?, error: String?, version: String) {
+    fun add(
+        source: String, from: String?, to: String, ms: Long, result: String?, error: String?, version: String,
+        english: String? = null, model: String? = null, cached: Boolean = false,
+    ) {
         val time = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.US).format(Date())
-        val head = "$HEAD $time · ${from ?: "?"}→$to · $ms мс · Tirgum $version"
-        val body = if (error != null) "$source\n$SPLIT\n⚠️ Ошибка: $error" else "$source\n$SPLIT\n$result"
+        val extra = (if (model != null) " · he→en $model" else "") + (if (cached) " · из кэша" else "")
+        val head = "$HEAD $time · ${from ?: "?"}→$to · $ms мс$extra · Tirgum $version"
+        // the English between the two models shows which model made a mistake (Igor 08.12)
+        val en = if (english != null) "\n$ENGLISH\n$english" else ""
+        val body = if (error != null) "$source$en\n$SPLIT\n⚠️ Ошибка: $error" else "$source$en\n$SPLIT\n$result"
         val entries = (read() + "$head\n$body").takeLast(KEEP)
         file.parentFile?.mkdirs()
         val tmp = File(file.path + ".tmp")
@@ -40,6 +46,7 @@ class Journal(val file: File) {
         const val KEEP = 200
         const val HEAD = "═════"
         const val SPLIT = "───── перевод ─────"
+        const val ENGLISH = "───── английский ─────"
 
         fun split(text: String): List<String> {
             val out = mutableListOf<String>()

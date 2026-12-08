@@ -11,8 +11,11 @@ import java.security.MessageDigest
  * One file of a Firefox Translations model: the attachment Firefox downloads, its size and SHA-256 as Mozilla publishes
  * them (the same files and sums as Hebrew Live 0.27, read from Remote Settings 06–07.12.2026).
  */
-data class PackFile(val pair: String, val name: String, val attachment: String, val size: Long, val sha256: String) {
-    val url: String get() = Packs.CDN + attachment
+data class PackFile(
+    val pair: String, val name: String, val attachment: String, val size: Long, val sha256: String,
+    val base: String = Packs.CDN,
+) {
+    val url: String get() = base + attachment
 }
 
 /** A direction's model: «heen» is Hebrew to English. */
@@ -37,7 +40,21 @@ object Packs {
         PackFile("enru", "vocab.spm", "fcd0f93e-defa-4990-9592-370fb368e81d.spm", 904_455L, "56ee63e14e8cb926c394242adc3ed7cc602644c3d33058cff2ce2959d52a6258"),
     ))
 
-    val ALL = listOf(HEEN, ENRU)
+    /** Our own model files: GitHub releases of igor-markin/tirgum-models. */
+    const val RELEASES = "https://github.com/igor-markin/tirgum-models/releases/download/"
+
+    /**
+     * he→en OPUS-MT transformer-big (Helsinki-NLP, CC-BY 4.0), converted for this engine (Tirgum 1.0.5, 08.12): on
+     * the news of 07.12 it fixed what tiny broke («escaped a gesture», «Brewers' protests», «was reversed»), 14 times
+     * larger and much slower. Its own folder «heenbig»; [Tirgum.dirs] puts it in place of tiny when chosen.
+     */
+    val HEEN_BIG = Pack("heenbig", "Иврит → английский, большая (OPUS-MT)", "2022-03-13 (big)", listOf(
+        PackFile("heenbig", "model.bin", "heen-opus-big-model.bin", 238_948_782L, "bda8b3d537f33969de7bbc032d84da95844b0e050eac75c5ca44224a78566a61", "${RELEASES}models-v3-heen-big/"),
+        PackFile("heenbig", "src.spm", "heen-opus-big-src.spm", 1_512_632L, "3e3ef6cc5084bc0acef70d9f737ffbff230035c12d9bf41c350d7c5e6044b766", "${RELEASES}models-v3-heen-big/"),
+        PackFile("heenbig", "trg.spm", "heen-opus-big-trg.spm", 1_512_632L, "e18d42745a1a6ff4c71f9b00ca8897c00dad71b17478514067e0c8c3f7ce5639", "${RELEASES}models-v3-heen-big/"),
+    ))
+
+    val ALL = listOf(HEEN, ENRU, HEEN_BIG)
 }
 
 /** The models in the app's own folder (`models/<pair>/`), downloaded from Mozilla and checked by SHA-256. */

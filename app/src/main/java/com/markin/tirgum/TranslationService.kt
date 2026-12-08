@@ -28,11 +28,11 @@ class TranslationService : Service() {
                 val t0 = System.nanoTime()
                 fun ms() = (System.nanoTime() - t0) / 1_000_000
                 try {
-                    val out = app.engine.translate(text, Text.code(fromLanguage), to)
+                    val res = app.engine.translateTraced(text, Text.code(fromLanguage), to)
                     Log.d(TAG, "translated ${text.length} chars ${fromLanguage ?: "?"}→$to in ${ms()} ms")
                     app.stats.record(text.length, ms(), null)
-                    keep(app, text, fromLanguage, to, ms(), out, null)
-                    callback.onTranslationResult(app.signed(out))
+                    keep(app, text, fromLanguage, to, ms(), res.text, null, res)
+                    callback.onTranslationResult(app.signed(res.text))
                 } catch (e: Engine.Unavailable) {
                     app.stats.record(text.length, ms(), e.message)
                     keep(app, text, fromLanguage, to, ms(), null, e.message)
@@ -48,9 +48,15 @@ class TranslationService : Service() {
     }
 
     /** Into the journal; a journal that cannot be written does not stop the translation. */
-    private fun keep(app: Tirgum, text: String, from: String?, to: String, ms: Long, out: String?, error: String?) {
+    private fun keep(
+        app: Tirgum, text: String, from: String?, to: String, ms: Long, out: String?, error: String?,
+        res: Engine.Result? = null,
+    ) {
         if (!app.journaling) return
-        try { app.journal.add(text, from, to, ms, out, error, app.version) }
+        try {
+            val model = if (res?.english != null) app.hebrewModel() else null
+            app.journal.add(text, from, to, ms, out, error, app.version, res?.english, model, res?.cached == true)
+        }
         catch (e: Throwable) { Log.e(TAG, "journal failed", e) }
     }
 

@@ -21,6 +21,15 @@ class TextTest {
         assertEquals(listOf("דיווח:", "האלוף ניצן אלון הוא המועמד", "שעה: 10:30"), pieces.filter { it.translate }.map { it.text })
     }
 
+    @Test fun emojiStay() {
+        val s = "7️⃣2️⃣0️⃣2️⃣ זו ההזדמנות שלכם 🥂✨\n➕ ספריית VOD ענקית\n🎁 Netflix"
+        val pieces = Text.split(s)
+        assertEquals(s, pieces.joinToString("") { it.before + it.text + it.after })
+        assertEquals(listOf("זו ההזדמנות שלכם", "ספריית VOD ענקית", "Netflix"), pieces.filter { it.translate }.map { it.text })
+        assertFalse(pieces.first { it.text.startsWith("7") }.translate)
+        assertFalse(pieces.first { it.text == "🥂✨" }.translate)
+    }
+
     @Test fun languageByLetters() {
         assertEquals("he", Text.language("ראש השב״כ", null))
         assertEquals("ru", Text.language("Привет, мир", "he"))

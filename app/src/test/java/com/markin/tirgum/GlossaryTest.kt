@@ -20,6 +20,18 @@ class GlossaryTest {
         assertEquals("в качестве козыря на переговорах", fix("в качестве карты на переговорах"))
     }
 
+    @Test fun journalOf0712() {
+        assertEquals("бывшего главы ШАБАКа", fix("бывшего главы «Шабаха»"))
+        assertEquals("Роненом Баром", fix("Роненом Барром"))
+        assertEquals("в размере 3 млн. шекелей", fix("в размере 3 млн. нити"))
+        assertEquals("Урсула фон дер Ляйен", fix("Урсула фон дер Лейне"))
+        assertEquals("Герцог призвал", fix("Херцог призвал"))
+        val (he, ru) = Glossary.mark("אור ירוק: האדמו\"ר מגור עודכן, והוא מורדם ומונשם. חברת yes מציגה", Glossary.BUILT_IN, Stage.HE)
+        assertEquals(listOf("Гурский ребе", "в медикаментозной коме, на ИВЛ", "yes"), ru)
+        assertEquals("אור ירוק: 9301 עודכן, והוא 9302. חברת 9303 מציגה", he)
+        assertEquals("תומכי חיזבאללה חסמו כבישים וגשרים", Glossary.mark("תומכי חיזבאללה חסמו צירים וגשרים", Glossary.BUILT_IN, Stage.HE).first)
+    }
+
     @Test fun wholeWordsOnly() {
         assertEquals("Майклсон", fix("Майклсон"))
         assertEquals("свергнуть режим", fix("свергнуть режим"))

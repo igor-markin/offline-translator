@@ -20,7 +20,21 @@ class Tirgum private constructor(context: Context) {
         return all
     }
 
-    val engine = Engine({ store.dirs() }, { rules() })
+    /**
+     * The model folders the engine loads: Hebrew → English is Mozilla's tiny, or OPUS-MT big when it is chosen and
+     * downloaded (Igor 08.12: a switch, tiny stays).
+     */
+    fun dirs(): Map<String, java.io.File> {
+        val all = store.dirs().toMutableMap()
+        val big = all.remove(Packs.HEEN_BIG.pair)
+        if (bigHebrew && big != null) all["heen"] = big
+        return all
+    }
+
+    /** Which Hebrew → English model translates now: «big» or «tiny». */
+    fun hebrewModel(): String = if (bigHebrew && store.isReady(Packs.HEEN_BIG)) "big" else "tiny"
+
+    val engine = Engine({ dirs() }, { rules() })
 
     /** What Forkgram asked of the service: the screen shows it, so it is clear who translates. */
     val stats = Stats(context.getSharedPreferences("stats", Context.MODE_PRIVATE))
@@ -34,6 +48,11 @@ class Tirgum private constructor(context: Context) {
     var signature: Boolean
         get() = settings.getBoolean("signature", true)
         set(value) { settings.edit().putBoolean("signature", value).apply() }
+
+    /** Hebrew → English through OPUS-MT big instead of Mozilla's tiny. Off by default. */
+    var bigHebrew: Boolean
+        get() = settings.getBoolean("bigHebrew", false)
+        set(value) { settings.edit().putBoolean("bigHebrew", value).apply() }
 
     /** Keep [journal]. On by default. */
     var journaling: Boolean
