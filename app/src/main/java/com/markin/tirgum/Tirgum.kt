@@ -59,6 +59,21 @@ class Tirgum private constructor(context: Context) {
         get() = settings.getBoolean("journal", true)
         set(value) { settings.edit().putBoolean("journal", value).apply() }
 
+    /**
+     * Cores of each matrix multiply in the engine (Igor 08.12: the big Hebrew model was slow on one core). 4 by
+     * default; 1 is the engine as Firefox runs it.
+     */
+    var threads: Int
+        get() = settings.getInt("threads", 4)
+        set(value) {
+            settings.edit().putInt("threads", value).apply()
+            NativeBergamot.setThreads(value)
+        }
+
+    init {
+        NativeBergamot.setThreads(threads)
+    }
+
     val version: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
 
     /** The signature itself: «— Tirgum 1.0.4 · офлайн». */

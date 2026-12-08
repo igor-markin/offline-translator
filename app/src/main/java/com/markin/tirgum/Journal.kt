@@ -15,10 +15,11 @@ class Journal(val file: File) {
     @Synchronized
     fun add(
         source: String, from: String?, to: String, ms: Long, result: String?, error: String?, version: String,
-        english: String? = null, model: String? = null, cached: Boolean = false,
+        english: String? = null, model: String? = null, cached: Boolean = false, threads: Int? = null,
     ) {
         val time = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.US).format(Date())
-        val extra = (if (model != null) " · he→en $model" else "") + (if (cached) " · из кэша" else "")
+        val extra = (if (model != null) " · he→en $model" else "") + (if (threads != null) " · ядер $threads" else "") +
+            (if (cached) " · из кэша" else "")
         val head = "$HEAD $time · ${from ?: "?"}→$to · $ms мс$extra · Tirgum $version"
         // the English between the two models shows which model made a mistake (Igor 08.12)
         val en = if (english != null) "\n$ENGLISH\n$english" else ""
