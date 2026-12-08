@@ -129,7 +129,8 @@ class GlossaryTest {
         assertEquals("Hili Tropper החליט, הפוסט של Tropper, לטרופר", he("חילי טרופר החליט, הפוסט של טרופר, לטרופר").first)
         assertEquals("(Doron Kadosh)", he("(דורון קדוש)").first)
         assertEquals(listOf("Гали Бахарав-Миара"), he("היועצת המשפטית לממשלה, גלי בהרב־מיארה, הודיעה").second)
-        assertEquals(listOf("ЯМАМ", "Луис Хар", "Фернандо Марман"), he("בבסיס הימ\"מ: לואיס הר ופרננדו מרמן נפגשו").second)
+        // marks go in the order of the rules, not of the text
+        assertEquals(listOf("Луис Хар", "Фернандо Марман", "ЯМАМ"), he("בבסיס הימ\"מ: לואיס הר ופרננדו מרמן נפגשו").second)
         fun en(s: String) = Glossary.mark(s, Glossary.BUILT_IN, Stage.EN).first
         assertEquals("informed Shabak chief David Zini", en("informed Shin Bet Chief of Staff David Zini"))
         assertEquals("from 09:00 in the morning \"General closure\"", en("from 09:00 a.m. \"General closure\""))

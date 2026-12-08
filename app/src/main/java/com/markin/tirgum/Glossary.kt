@@ -157,7 +157,7 @@ object Glossary {
         en("p\\.m\\.", "pm", mark = false),
         en("(?:dispatch|call center|emergency center)\\s+(10[0-6])", "the $1 hotline", mark = false),
         en("[Ee]xclusive\\s+exposure(?:\\s+of)?", "Exclusive report by", mark = false),
-        en("([Aa]n?)\\s+exciting\\s+(encounter|meeting)", "$1 moving $2", mark = false),
+        en("([Aa])n?\\s+exciting\\s+(encounter|meeting)", "$1 moving $2", mark = false),
         en("(?:the\\s+)?inauguration(?=\\s+of\\s+the\\s+(?:new\\s+)?government|\\s+on\\s+(?:Sun|Mon|Tues|Wednes|Thurs)day)", "the swearing-in", mark = false),
 
         // Russian

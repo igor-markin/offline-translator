@@ -92,7 +92,6 @@ class Stats(private val prefs: android.content.SharedPreferences) {
     data class Last(val count: Int, val at: Long, val chars: Int, val ms: Long, val error: String?)
 
     @Synchronized
-    @Synchronized
     fun record(chars: Int, ms: Long, error: String?) {
         prefs.edit()
             .putInt("count", prefs.getInt("count", 0) + 1)
