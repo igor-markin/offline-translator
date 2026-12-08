@@ -16,13 +16,13 @@ class Journal(val file: File) {
     fun add(
         source: String, from: String?, to: String, ms: Long, result: String?, error: String?, version: String,
         english: String? = null, model: String? = null, cached: Boolean = false, threads: Int? = null,
-        wait: Long? = null, batch: Int = 1, loadMs: Long = 0,
+        wait: Long? = null, loadMs: Long = 0,
     ) {
         val time = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.US).format(Date())
         // the wait in the queue and the loading of the models are apart from the engine's time (journal of 08.12:
         // 8 messages at once, and 3 s for 64 letters after a pause)
         val extra = (if (model != null) " · he→en $model" else "") + (if (threads != null) " · ядер $threads" else "") +
-            (if (cached) " · из кэша" else "") + (if (batch > 1) " · пачка $batch" else "") +
+            (if (cached) " · из кэша" else "") +
             (if (wait != null && wait > 0) " · очередь $wait мс" else "") + (if (loadMs > 0) " · загрузка $loadMs мс" else "")
         val head = "$HEAD $time · ${from ?: "?"}→$to · $ms мс$extra · Tirgum $version"
         // the English between the two models shows which model made a mistake (Igor 08.12)
