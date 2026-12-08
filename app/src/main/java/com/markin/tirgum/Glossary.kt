@@ -147,13 +147,13 @@ object Glossary {
         en("Hermon\\s+site", "Hermon resort", mark = false),
         // journal of 1.0.8: «Shin Bet Chief of Staff» → «начальнику штаба ШАБАК» (ראש שב"כ, the head); «a.m.» ended a
         // sentence («с 09:00 утра. «Всеобщее закрытие» на весь Ливан»); «dispatch 100» → «чтобы отправить 100»
+        // with the mark of Hagoel next to it the second model read «(AfD)» as «(Адсан)» (journal of 1.0.8, message 0)
+        en("AfD", "АдГ"),
         en("Shabak\\s+[Cc]hief\\s+of\\s+[Ss]taff", "Shabak chief", mark = false),
         en("a\\.m\\.", "in the morning", mark = false),
         en("p\\.m\\.", "pm", mark = false),
         en("(?:dispatch(?:er)?|call center|emergency center)\\s+(10[0-6])", "the $1 hotline", mark = false),
         en("[Ee]xclusive\\s+exposure(?:\\s+of)?", "Exclusive report by", mark = false),
-        en("([Aa])n?\\s+exciting\\s+(encounter|meeting)", "$1 moving $2", mark = false),
-        en("Exciting\\s+(encounter|meeting)", "Moving $1", mark = false),
         // «חילי טרופר» came out «The Tropper Corps», «Heli Trooper», «Trooper expressed», «The Trumper's Post»
         en("(?:[Tt]he\\s+)?Tropper\\s+Corps|H[ei]li\\s+Tr(?:oo|o|u)m?pp?er", "Hili Tropper", mark = false),
         en("Tr(?:oo|u)m?per(?='s|\\s+expressed|\\s+said|\\s+wrote)", "Tropper", mark = false),
@@ -218,7 +218,7 @@ object Glossary {
         ru("(?:Берб|Бехрб|Бехарб|Бахарб|Бахрав|Бахарав)[-‑–]Миар(а|ы|е|у|ой)", "Бахарав-Миар$1"),
         ru("Луис(\\p{L}*)\\s+Херр?(\\p{L}*)", "Луис$1 Хар$2"),
         ru("Мерман(\\p{L}*)", "Марман$1"),
-        ru("Эксклюзивн\\p{L}*\\s+(?:отч[её]т|экспозици\\p{L}*|разоблачени\\p{L}*)\\s+(?:по|от|о)\\s+", "Эксклюзив: "),
+        ru("Эксклюзивн\\p{L}*\\s+(?:отч[её]т|экспозици\\p{L}*|разоблачени\\p{L}*)\\s+(?:по|от|о)", "Эксклюзив:"),
         ru("Гвиди", "Гиди"),
         ru("[«\"]?Haaretz[»\"]?", "«Гаарец»"),
         ru("К[аеэ]н[иье]евск(\\p{L}*)", "Канаевск$1"),

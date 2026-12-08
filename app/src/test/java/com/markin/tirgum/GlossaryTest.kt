@@ -129,12 +129,11 @@ class GlossaryTest {
         assertEquals("(Doron Kadosh)", he("(דורון קדוש)").first)
         // marks go in the order of the rules, not of the text
         fun en(s: String) = Glossary.mark(s, Glossary.BUILT_IN, Stage.EN).first
+        assertEquals("(9301)", en("(AfD)"))
         assertEquals("informed Shabak chief David Zini", en("informed Shin Bet Chief of Staff David Zini"))
         assertEquals("from 09:00 in the morning \"General closure\"", en("from 09:00 a.m. \"General closure\""))
         assertEquals("report to the 100 hotline.", en("report to dispatch 100."))
         assertEquals("*Exclusive report by Yoli Barim, News 13*", en("*Exclusive exposure of Yoli Barim, News 13*"))
-        assertEquals("A moving encounter at the base", en("An exciting encounter at the base"))
-        assertEquals("Moving meeting at the base", en("Exciting meeting at the base"))
         assertEquals("report to the 100 hotline.", en("report to dispatcher 100."))
         assertEquals("Hili Tropper decided; Hili Tropper decided; Tropper expressed; The Tropper's Post", en("Heli Trooper decided; The Tropper Corps decided; Trooper expressed; The Trumper's Post"))
         assertEquals("before the swearing-in on Thursday; the swearing-in of the government", en("before the inauguration on Thursday; the inauguration of the government"))
