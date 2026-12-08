@@ -1,6 +1,7 @@
 #!/bin/bash
-# Speed of the big Hebrew model by cores, without the phone (on a Mac with Apple silicon the engine multiplies with
-# ruy, as on the phone; on x86 with intgemm, which the cores setting does not change):
+# Speed of the big Hebrew model by cores, without the phone. On ARM (a Mac with Apple silicon) the tool is built to
+# multiply with ruy, as on the phone; on x86 the engine uses intgemm, which the cores setting does not change.
+# Needs cmake 3.22+ (the Android SDK's: ~/Library/Android/sdk/cmake/3.31.6/bin).
 #   scripts/speed/run.sh MODEL_DIR TEXT_FILE [CORES...]
 set -e
 cd "$(dirname "$0")/../.."
