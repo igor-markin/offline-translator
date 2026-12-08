@@ -57,9 +57,10 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
-        // HostTranslateTest: -Phost.lib=<dir of scripts/host_jni.sh> -Phost.models=<dir with heen/ and enru/>
+        // HostTranslateTest: -Phost.lib=<dir of scripts/host_jni.sh> -Phost.models=<dir with heen/ and enru/> -Phost.texts=<dir with the news texts>
         unitTests.all { test ->
             project.findProperty("host.models")?.let { test.systemProperty("host.models", it) }
+            project.findProperty("host.texts")?.let { test.systemProperty("host.texts", it) }
             project.findProperty("host.lib")?.let {
                 test.systemProperty("java.library.path", it)
                 // the engine sets its own signal handlers over Java's; libjsig chains them

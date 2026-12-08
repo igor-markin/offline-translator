@@ -1,111 +1,119 @@
-# Tirgum — переводчик для Forkgram
+# Tirgum: a translator for Forkgram
 
-Маленькое Android-приложение: офлайн-перевод сообщений в Forkgram с иврита и английского на русский. Движок переводчика
-Firefox, модели Mozilla и словарь правок. Без сети, без облака и без ИИ-моделей.
+A small Android app that translates Forkgram messages from Hebrew and English to Russian offline. It uses Firefox's
+translation engine, Mozilla's models and a dictionary of fixes. No network, no cloud and no AI models.
 
-Forkgram переводит сообщения через приложение Offline Translator (F-Droid, `dev.davidv.translator`): подключается к его
-службе `dev.davidv.translator.ITranslationService`. Это приложение отвечает на том же адресе, с тем же интерфейсом
-(файлы AIDL взяты из Offline Translator, лицензия MIT). Поэтому оно ставится **вместо** Offline Translator, и
-Forkgram ничего не нужно менять: Настройки → Язык → Translation Engine → Offline Translator.
+Forkgram translates messages through the Offline Translator app (F-Droid, `dev.davidv.translator`): it binds to that
+app's `dev.davidv.translator.ITranslationService`. This app answers at the same address with the same interface (the
+AIDL files come from Offline Translator, MIT licence). So it is installed **instead of** Offline Translator, and nothing
+changes in Forkgram: Settings → Language → Translation Engine → Offline Translator.
 
-Всё остальное из Offline Translator убрано: распознавание текста на картинках, озвучка, документы, словари слов,
-браузер, 60 языков. Код написан заново. Из Offline Translator взят только интерфейс службы.
+Everything else from Offline Translator is left out: text recognition in images, speech, documents, word dictionaries,
+the browser and 60 languages. The code is written from scratch; only the service interface comes from Offline Translator.
 
-## Что внутри
+## What is inside
 
-| Часть | Что | Откуда |
+| Part | What | Source |
 |---|---|---|
-| Движок | Firefox Translations, `mozilla/translations` inference v0.6.0 (коммит `69c16b73`) | тот же, что в Hebrew Live |
-| Иврит → английский | 1.0 tiny, 22,6 МБ (в новом реестре Mozilla это 3.0, файлы те же). Других моделей для иврита у Mozilla нет | CDN Mozilla, SHA-256 сверяется |
-| Английский → русский | 3.0 base, 46,7 МБ: настольная сборка Firefox, крупнее и лучше телефонной 3.1 | CDN Mozilla, SHA-256 сверяется |
-| Иврит → английский, большая (по выбору) | OPUS-MT transformer-big, Helsinki-NLP, 2022-03-13, CC-BY 4.0; 239 МБ, переведена под движок (словарь 60 272, intgemm8, без шортлиста) | релиз `models-v3-heen-big` в igor-markin/tirgum-models, SHA-256 сверяется |
-| Словарь правок | встроенные правки (ШАБАК, «сместить», имена) и свой файл в приложении | `Glossary.kt` |
+| Engine | Firefox Translations, `mozilla/translations` inference v0.6.0 (commit `69c16b73`) | the same as in Hebrew Live |
+| Hebrew → English | 1.0 tiny, 22.6 MB (3.0 in Mozilla's new registry, same files). Mozilla has no other Hebrew models | Mozilla's CDN, SHA-256 checked |
+| English → Russian | 3.0 base, 46.7 MB: the Firefox desktop build, larger and better than the 3.1 mobile one | Mozilla's CDN, SHA-256 checked |
+| Hebrew → English, big (optional) | OPUS-MT transformer-big, Helsinki-NLP, 2022-03-13, CC-BY 4.0; 239 MB, converted for the engine (vocabulary 60,272, intgemm8, no shortlist) | release `models-v3-heen-big` in igor-markin/tirgum-models, SHA-256 checked |
+| Dictionary of fixes | built-in fixes (Shabak, "to oust", names) and your own list in the app | `Glossary.kt` |
 
-Иврит переводится через английский, как в Firefox: Mozilla обучает пары только с английским. Это два отдельных
-вызова движка, и словарь работает на каждом шаге: английский обычно верный («the Shin Bet»), а вторая модель его
-портит («Шин-беру», «ШАШиной»). Поэтому встроенные правки меняют английский на тот, что она переводит хорошо
-(«Shabak» → «Шабака»), раскрывают сокращения с точкой («Maj. Gen.», «U.S.»: на точке вторая модель режет предложение),
-а потом правят русский.
+Hebrew goes through English, as in Firefox: Mozilla trains pairs only with English. These are two separate engine calls,
+and the dictionary works at each step. The English is usually right ("the Shin Bet"), but the second model spoils it
+(«Шин-беру», «ШАШиной»). So the built-in fixes replace the English with a form the second model translates well
+("Shabak" → «Шабака»), expand abbreviations with a dot ("Maj. Gen.", "U.S.": the second model cuts the sentence at the
+dot), and then fix the Russian.
 
-## Большая модель иврита
+## The big Hebrew model
 
-Переключатель на экране: «Иврит → английский: большая модель OPUS-MT». На новостях 07.12 она исправила то, что
-маленькая модель Mozilla ломала в заголовках и редких словах («escaped a gesture», «Brewers' protests», «was reversed»),
-но она в 14 раз больше и заметно медленнее (на компьютере около 20 раз на одном потоке). Выключено: маленькая.
-Как она переведена под движок — `heen-opus-big-NOTICE.txt` в релизе.
+A switch on the screen: «Иврит → английский: большая модель OPUS-MT» (Hebrew → English: big OPUS-MT model). On the news
+of 07.12 it fixed what Mozilla's small model broke in headlines and rare words ("escaped a gesture", "Brewers'
+protests", "was reversed"), but it is 14 times larger and much slower (about 20 times on one thread on a computer). Off
+by default: the small one is used. How it was converted for the engine is in `heen-opus-big-NOTICE.txt` in the release.
 
-## Ядра
+## Cores
 
-Движок Firefox умножает матрицы библиотекой ruy в один поток: на каждое умножение он создавал новый контекст ruy, а
-контекст по умолчанию берёт одно ядро. Патч `scripts/patches/ruy-threads.patch` (его накладывает `fetch-deps.sh`)
-держит один контекст на поток и даёт ему столько ядер, сколько выбрано на экране: 1, 2, 4 или 6, по умолчанию 4.
-1 — движок как в Firefox. Кнопка «Проверить скорость» переводит новость 07.12 на каждом числе ядер и показывает время,
-а в журнале у каждого перевода видно, на скольких ядрах он шёл.
+The Firefox engine multiplies matrices with the ruy library on one thread: it created a new ruy context for every
+multiplication, and a default context uses one core. The patch `scripts/patches/ruy-threads.patch` (applied by
+`fetch-deps.sh`) keeps one context per thread and gives it as many cores as chosen on the screen: 1, 2, 4 or 6, 4 by
+default. 1 is the engine as in Firefox. The «Проверить скорость» (check speed) button translates a sample news item on
+each number of cores and shows the time, and the journal shows how many cores each translation ran on.
 
-Без телефона то же можно замерить на Маке с Apple silicon: там движок тоже умножает через ruy.
+Without a phone, the same can be measured on a Mac with Apple silicon, where the engine also multiplies through ruy:
 
 ```sh
-scripts/speed/run.sh ПАПКА_С_БОЛЬШОЙ_МОДЕЛЬЮ app/src/test/resources/news-2026-12-07.txt 1 2 4 6
+scripts/speed/run.sh DIR_WITH_THE_BIG_MODEL path/to/hebrew-text.txt 1 2 4 6
 ```
 
-## Журнал
+## Journal
 
-Последние 200 переводов для Forkgram: иврит, английский между моделями (видно, какая модель ошиблась), перевод,
-какая модель иврита переводила и был ли ответ из кэша. С 1.0.8 ещё «очередь N мс» (сколько сообщение ждало, пока движок занят) и «загрузка N мс» (модели грузились заново, например
-после того как Android выгрузил приложение).
+The last 200 translations for Forkgram: the Hebrew, the English between the models (shows which model made the
+mistake), the translation, which Hebrew model translated it and whether the answer came from the cache. Since 1.0.8 also
+"queue N ms" (how long the message waited while the engine was busy) and "load N ms" (the models were loaded again, for
+example after Android unloaded the app).
 
-## Очередь
+## Queue
 
-Forkgram просит перевести сразу все сообщения на экране (журнал 08.12: 8 сообщений за секунду, последнее готово через
-16 с), Tirgum переводит их по одному. Несколько сообщений одной пачкой в движок пробовали 08.12 на Маке (большая модель,
-29 сообщений): не быстрее (35,8 с против 35,1 с), а перевод другой в 26 из 29, иногда мимо словаря. Поэтому по одному.
+Forkgram asks to translate all messages on the screen at once (journal of 08.12: 8 messages in one second, the last one
+ready after 16 s); Tirgum translates them one at a time. Several messages in one batch to the engine were tried on 08.12
+on a Mac (big model, 29 messages): not faster (35.8 s against 35.1 s), and a different translation in 26 of 29, sometimes
+bypassing the dictionary. So one at a time.
 
-## Словарь правок
+## Dictionary of fixes
 
-На экране приложения есть поле «Словарь правок». Одна строка — одна правка: `что => на что`.
+The app screen has a «Словарь правок» (dictionary of fixes) field. One line is one fix: `what => into what`.
 
-- Слева русский: правка готового перевода. `Гоффман => Гофман`.
-- Слева иврит: эти слова уходят в переводчик меткой-числом, которую он не трогает, а метка становится русским текстом
-  справа. `המבחן הוא מבחן המעשה => проверка — только делом`. Если метка потерялась, кусок переводится заново без неё.
-- `en:` в начале: правка английского между двумя моделями (иврит идёт через английский), справа русский, тоже меткой.
-  `en: Bat Yam => Бат-Ям`. Метка не склоняется и может сдвинуть слова рядом, так что она хороша для несклоняемого.
-- `/…/` слева: регулярное выражение, `$1` справа — его первая группа. `/Шин Бет(а)?/ => ШАБАК$1`.
-- Совпадают только целые слова. Строки с `#` пропускаются.
+- Russian on the left: a fix of the finished translation. `Гоффман => Гофман`.
+- Hebrew on the left: these words go to the translator as a number mark it does not touch, and the mark becomes the
+  Russian text on the right. `המבחן הוא מבחן המעשה => проверка — только делом`. If the mark is lost, the piece is
+  translated again without it.
+- `en:` at the start: a fix of the English between the two models (Hebrew goes through English); Russian on the right,
+  also as a mark. `en: Bat Yam => Бат-Ям`. A mark does not decline and can move the words around it, so it suits words
+  that do not decline.
+- `/…/` on the left: a regular expression, `$1` on the right is its first group. `/Шин Бет(а)?/ => ШАБАК$1`.
+- Only whole words match. Lines starting with `#` are skipped.
 
-Свои правки применяются первыми, потом встроенные.
+Your own fixes are applied first, then the built-in ones.
 
-## Как устроен перевод сообщения
+## How a message is translated
 
-Сообщение режется по строкам. Ссылки, `t.me/…`, `@имена`, почта и маркеры списка остаются как есть. Короткий заголовок
-перед двоеточием («דיווח: …») переводится отдельным куском: иначе вторая модель его теряет. Язык каждого куска определяется
-по буквам: иврит переводится через английский, английский напрямую, русский не трогается. Все куски одного сообщения
-идут в движок одной пачкой.
+A message is cut into lines. Links, `t.me/…`, `@names`, emails and list markers stay as they are. A short heading before a
+colon ("דיווח: …") is translated as a piece of its own: otherwise the second model loses it. The language of each piece is
+detected by its letters: Hebrew goes through English, English goes directly, Russian is left alone. All pieces of one
+message go to the engine in one batch.
 
-## Сборка
+## Build
 
 ```sh
-scripts/fetch-deps.sh                      # исходники движка в third_party/
+scripts/fetch-deps.sh                      # engine sources into third_party/
 ./gradlew testDebugUnitTest assembleRelease
 ```
 
-Нужны Android SDK 36, NDK 28.2.13676358 и CMake 3.31.6. APK подписывается отладочным ключом (`~/.android/debug.keystore`).
-Ставится только для arm64.
+Requires Android SDK 36, NDK 28.2.13676358 and CMake 3.31.6. The APK is signed with the debug key
+(`~/.android/debug.keystore`). arm64 only.
 
-Проверка на настоящем движке без телефона:
+A check on the real engine without a phone:
 
 ```sh
 scripts/host_jni.sh /tmp/hostjni
-./gradlew testDebugUnitTest --tests '*HostTranslateTest' -Phost.lib=/tmp/hostjni -Phost.models=<папка с heen/ и enru/>
+./gradlew testDebugUnitTest --tests '*HostTranslateTest' -Phost.lib=/tmp/hostjni \
+  -Phost.models=<dir with heen/ and enru/> -Phost.texts=<dir with the news texts>
 ```
 
-Тест запускается с `LD_PRELOAD=libjsig.so` из JDK: движок ставит свои обработчики сигналов поверх обработчиков Java.
+The news texts of this test are posts of a third-party Telegram channel, so they are not kept in the repository; without
+`-Phost.texts` the test is skipped. It runs with `LD_PRELOAD=libjsig.so` from the JDK: the engine installs its own
+signal handlers over Java's.
 
-## Установка вместо Offline Translator
+## Installing instead of Offline Translator
 
-У этого приложения своя подпись, поэтому поверх Offline Translator оно не встанет. Сначала удалить Offline Translator
-(его скачанные модели удалятся), потом поставить этот APK и скачать модели на его экране (69 МБ).
+This app has its own signature, so it does not install over Offline Translator. Uninstall Offline Translator first (its
+downloaded models are deleted with it), then install this APK and download the models on its screen (69 MB).
 
-## Лицензии
+## Licences
 
-Свой код: MPL-2.0. Движок: MPL-2.0 (Mozilla), его библиотеки под MIT, Apache-2.0 и BSD. Файлы AIDL: GPL-3.0-or-later
-или MIT (берём MIT), © 2025 dic1911. Модели Mozilla качаются с их сервера при первом запуске и в APK не входят.
+Own code: MPL-2.0. Engine: MPL-2.0 (Mozilla), its libraries under MIT, Apache-2.0 and BSD. AIDL files: GPL-3.0-or-later
+or MIT (MIT is used here), © 2025 dic1911. Mozilla's models are downloaded from Mozilla's server on first launch and are
+not in the APK.

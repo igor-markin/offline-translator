@@ -7,20 +7,29 @@ import java.io.File
 
 /**
  * The real engine on this computer (scripts/host_jni.sh) with the real models:
- * ./gradlew testDebugUnitTest -Phost.lib=<dir> -Phost.models=<dir with heen/ and enru/>. Skipped without them.
+ * ./gradlew testDebugUnitTest -Phost.lib=<dir> -Phost.models=<dir with heen/ and enru/> -Phost.texts=<dir>.
+ * The news texts (news-2026-12-07.txt, journal-2026-12-08.txt) are third-party channel posts, so they are not kept in
+ * this repository: -Phost.texts points at a local folder with them. Skipped without the models or the texts.
  */
 class HostTranslateTest {
     private val models = System.getProperty("host.models")?.let { File(it) }
+    private val texts = System.getProperty("host.texts")?.let { File(it) }
+
+    private fun text(name: String): String {
+        val f = texts?.let { File(it, name) }
+        assumeTrue("no $name in -Phost.texts", f != null && f.isFile)
+        return f!!.readText()
+    }
 
     @Test fun igorsNews() {
         assumeTrue(models != null && File(models, "heen/model.bin").isFile)
         val engine = Engine({ mapOf("heen" to File(models, "heen"), "enru" to File(models, "enru")) }, { Glossary.BUILT_IN })
-        val news = javaClass.getResource("/news-2026-12-07.txt")!!.readText()
+        val news = text("news-2026-12-07.txt")
         val t0 = System.nanoTime()
         val out = engine.translate(news, null, "ru")
         println("---- ${(System.nanoTime() - t0) / 1_000_000} ms ----\n$out\n----")
         val raw = Engine({ mapOf("heen" to File(models, "heen"), "enru" to File(models, "enru")) }, { emptyList() }).translate(news, null, "ru")
-        println("---- без словаря ----\n$raw\n----")
+        println("---- without the dictionary ----\n$raw\n----")
         assertTrue(out.contains("https://t.me/yediotnews25"))
         assertTrue(out.contains("ШАБАК"))
         assertTrue(!out.contains("Шин"))
@@ -32,15 +41,15 @@ class HostTranslateTest {
     @Test fun journalOf0812() {
         assumeTrue(models != null && File(models, "heen/model.bin").isFile)
         val dirs = mapOf("heen" to File(models, "heen"), "enru" to File(models, "enru"))
-        val news = javaClass.getResource("/journal-2026-12-08.txt")!!.readText().split("\n\n=====\n\n").map { it.trim() }
+        val news = text("journal-2026-12-08.txt").split("\n\n=====\n\n").map { it.trim() }
         val engine = Engine({ dirs }, { Glossary.BUILT_IN })
         engine.ensureLoaded()
         val t0 = System.nanoTime()
         val out = news.map { engine.translate(it, null, "ru") }
-        println("---- ${news.size} сообщений, ${(System.nanoTime() - t0) / 1_000_000} мс ----")
+        println("---- ${news.size} messages, ${(System.nanoTime() - t0) / 1_000_000} ms ----")
         for (k in news.indices) println("== $k\n${out[k]}")
         val all = out.joinToString("\n")
-        for (w in listOf("«Яхадут ха-Тора»", "«Дегель ха-Тора»", "«Яшар!»", "Мерц", "Разбираемся")) assertTrue("нет $w", all.contains(w))
-        for (w in listOf("флага Торы", "Марч", "Мерец", "MKs", "Adv.", "шекелов", "Начальник штаба")) assertTrue("есть $w", !all.contains(w))
+        for (w in listOf("«Яхадут ха-Тора»", "«Дегель ха-Тора»", "«Яшар!»", "Мерц", "Разбираемся")) assertTrue("missing $w", all.contains(w))
+        for (w in listOf("флага Торы", "Марч", "Мерец", "MKs", "Adv.", "шекелов", "Начальник штаба")) assertTrue("unexpected $w", !all.contains(w))
     }
 }
