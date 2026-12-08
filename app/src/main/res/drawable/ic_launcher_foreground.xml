@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two speech bubbles: the source and its translation. -->
+<!-- Tirgum: a white bubble with Hebrew alef, an amber one with Russian «Я» (Hebrew → Russian). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
     <path android:fillColor="#FFFFFF"
-        android:pathData="M30,34h30a6,6 0 0 1 6,6v16a6,6 0 0 1 -6,6h-18l-8,7v-7h-4a6,6 0 0 1 -6,-6v-16a6,6 0 0 1 6,-6z" />
-    <path android:fillColor="#FFC857"
-        android:pathData="M54,52h24a6,6 0 0 1 6,6v14a6,6 0 0 1 -6,6h-2v6l-7,-6h-15a6,6 0 0 1 -6,-6v-14a6,6 0 0 1 6,-6z" />
+        android:pathData="M30,26h26a8,8 0 0 1 8,8v20a8,8 0 0 1 -8,8h-16l-9,8v-8h-1a8,8 0 0 1 -8,-8v-20a8,8 0 0 1 8,-8z" />
+    <path android:strokeColor="#1F4E8C" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M34,33L52,55 M48,32V39Q48,44 43,45 M37,55V48Q37,44 41,43" />
+    <path android:fillColor="#FFC857" android:strokeColor="#1F4E8C" android:strokeWidth="3"
+        android:pathData="M54,46h24a8,8 0 0 1 8,8v18a8,8 0 0 1 -8,8h-1v8l-9,-8h-14a8,8 0 0 1 -8,-8v-18a8,8 0 0 1 8,-8z" />
+    <path android:strokeColor="#1F4E8C" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M74,54V73 M74,54H63Q57,54 57,59.5Q57,65 63,65H74 M65,65L57,73" />
 </vector>
