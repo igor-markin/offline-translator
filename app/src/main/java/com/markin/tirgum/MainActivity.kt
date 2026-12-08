@@ -84,7 +84,7 @@ private fun Screen(app: Tirgum) {
         Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Переводчик для Forkgram", style = MaterialTheme.typography.headlineSmall)
+        Text("Tirgum — переводчик для Forkgram", style = MaterialTheme.typography.headlineSmall)
         Text(
             "Без сети, на движке Firefox. Иврит и английский → русский. В Forkgram: Настройки → Язык → " +
                 "Translation Engine → Offline Translator.",
