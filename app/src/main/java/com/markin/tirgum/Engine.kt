@@ -39,16 +39,39 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
         return a to b
     }
 
+    /** A translation and, for Hebrew, the English between the two models (with the dictionary's marks), for the journal. */
+    data class Result(val text: String, val english: String?, val cached: Boolean = false)
+
+    /**
+     * The last translations: Forkgram asks again for the same message when it is scrolled back (journal of 07.12: 49
+     * requests, 26 different texts, an ad 11 times), and a repeat now costs nothing.
+     */
+    private val cache = object : LinkedHashMap<String, Result>(CACHE, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Result>?) = size > CACHE
+    }
+
     /**
      * [text] into [to]. [from] is a hint for pieces whose language is not clear; null or empty: by the letters.
      * Throws [Unavailable] when a piece needs a model that is not here.
      */
+    fun translate(text: String, from: String?, to: String): String = translateTraced(text, from, to).text
+
+    /** As [translate], with the English of the Hebrew pieces; a repeat of a recent call comes from the cache. */
     @Synchronized
-    fun translate(text: String, from: String?, to: String): String {
-        val pieces = Text.split(text)
+    fun translateTraced(text: String, from: String?, to: String): Result {
         val rules = if (to == "ru") rules() else emptyList()
+        ensureLoaded()
+        val key = "${from ?: ""}|$to|${System.identityHashCode(rules)}|$loadedFrom|$text"
+        cache[key]?.let { return it.copy(cached = true) }
+        return work(text, from, to, rules).also { cache[key] = it }
+    }
+
+    private fun work(text: String, from: String?, to: String, rules: List<Rule>): Result {
+        val pieces = Text.split(text)
         val jobs = pieces.withIndex().filter { it.value.translate }.groupBy { Text.language(it.value.text, from) }
         val out = pieces.map { it.text }.toMutableList()
+        val english = pieces.map { it.text }.toMutableList()
+        var hebrew = false
         for ((lang, items) in jobs) {
             if (lang == to) continue
             val (a, b) = route(lang, to) ?: throw Unavailable(lang)
@@ -57,7 +80,12 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
                 to != "ru" -> run(a, b, texts)
                 lang == "en" -> toRussian(a, texts.map { Item(it) }, rules)
                 b == 0L -> run(a, 0, texts)
-                else -> toRussian(b, toEnglish(a, texts, rules), rules)
+                else -> {
+                    val en = toEnglish(a, texts, rules)
+                    hebrew = true
+                    for ((k, item) in items.withIndex()) english[item.index] = en[k].text
+                    toRussian(b, en, rules)
+                }
             }.toMutableList<String?>()
             // marks lost at every try: the piece plainly, without the dictionary's marks
             val lost = done.indices.filter { done[it] == null }
@@ -69,7 +97,8 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
                 out[item.index] = if (to == "ru") Glossary.fixRussian(done[k]!!, rules) else done[k]!!
             }
         }
-        return pieces.indices.joinToString("") { pieces[it].before + out[it] + pieces[it].after }
+        fun join(list: List<String>) = pieces.indices.joinToString("") { pieces[it].before + list[it] + pieces[it].after }
+        return Result(join(out), if (hebrew) join(english) else null)
     }
 
     /** English on its way to Russian: the text and the Russian of the marks in it (9301…). */
@@ -115,34 +144,32 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
     override fun close() {
         for (m in models.values) NativeBergamot.free(m)
         models.clear()
+        cache.clear()
         loadedFrom = emptyMap()
     }
 
     companion object {
+        const val CACHE = 300
+
         /**
          * As Firefox runs these models, but max-length-factor 3 (Hebrew Live 06.12: with 2 a one-word source is cut,
          * «שלום» → «Здравству»).
          */
         fun config(dir: File): String {
             val d = dir.absolutePath
-            return """
-                models: [$d/model.bin]
-                vocabs: [$d/vocab.spm, $d/vocab.spm]
-                shortlist: [$d/lex.bin, false]
-                beam-size: 1
-                normalize: 1.0
-                word-penalty: 0
-                max-length-break: 128
-                mini-batch-words: 1024
-                workspace: 128
-                max-length-factor: 3.0
-                skip-cost: true
-                cpu-threads: 0
-                quiet: true
-                quiet-translation: true
-                gemm-precision: int8shiftAlphaAll
-                alignment: soft
-            """.trimIndent()
+            // OPUS-MT big (Helsinki-NLP, Tirgum 1.0.5): its own source and target vocabularies, no shortlist, no
+            // precomputed alphas; Mozilla's models: one vocabulary, a shortlist, alphas
+            val split = File(dir, "src.spm").isFile
+            val lines = mutableListOf("models: [$d/model.bin]")
+            lines += if (split) "vocabs: [$d/src.spm, $d/trg.spm]" else "vocabs: [$d/vocab.spm, $d/vocab.spm]"
+            if (File(dir, "lex.bin").isFile) lines += "shortlist: [$d/lex.bin, false]"
+            lines += listOf(
+                "beam-size: 1", "normalize: 1.0", "word-penalty: 0", "max-length-break: 128", "mini-batch-words: 1024",
+                "workspace: 128", "max-length-factor: 3.0", "skip-cost: true", "cpu-threads: 0", "quiet: true",
+                "quiet-translation: true", "gemm-precision: " + (if (split) "int8shiftAll" else "int8shiftAlphaAll"),
+                "alignment: soft",
+            )
+            return lines.joinToString("\n")
         }
     }
 }
@@ -152,8 +179,14 @@ object Text {
     /** A piece: its text without the spaces around it, and whether it is translated at all. */
     data class Piece(val before: String, val text: String, val after: String, val translate: Boolean)
 
-    /** Links, t.me, @names, e-mail: kept as they are. */
-    private val KEEP = Regex("(?:https?://|www\\.|t\\.me/)\\S+|(?<![\\p{L}\\p{N}])@[A-Za-z0-9_]{3,}|[\\w.+-]+@[\\w-]+\\.[\\w.]+")
+    /**
+     * Links, t.me, @names, e-mail, emoji: kept as they are. Emoji went through the models broken (journal of 07.12:
+     * «7️⃣2️⃣0️⃣2️⃣» → «7️ 👍2️2️2️👍», «➕» → «?», «🥂✨» → «↓»): en→ru loses or swaps them, so they skip both models.
+     */
+    private val KEEP = Regex(
+        "(?:https?://|www\\.|t\\.me/)\\S+|(?<![\\p{L}\\p{N}])@[A-Za-z0-9_]{3,}|[\\w.+-]+@[\\w-]+\\.[\\w.]+|" +
+            "(?:[0-9#*]\\uFE0F?\\u20E3|[\\p{So}\\x{1F1E6}-\\x{1F1FF}][\\uFE0F\\u200D\\x{1F3FB}-\\x{1F3FF}\\p{So}]*)+",
+    )
 
     fun split(text: String): List<Piece> {
         val out = mutableListOf<Piece>()

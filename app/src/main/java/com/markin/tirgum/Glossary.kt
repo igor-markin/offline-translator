@@ -52,6 +52,12 @@ object Glossary {
 
     private fun he(text: String, replace: String) =
         Rule(Stage.HE, Regex(hebrewWord(literal(text))), replace, mark = false, line = text)
+    /** A Hebrew phrase that goes on as a mark and becomes [russian] as it is: for words both models get wrong. */
+    private fun heMark(text: String, russian: String) =
+        Rule(Stage.HE, Regex(hebrewWord(literal(text))), russian, mark = true, line = text)
+    /** A Hebrew regular expression replaced in place, still Hebrew, by words the models translate well. */
+    private fun heFix(pattern: String, replace: String) =
+        Rule(Stage.HE, Regex(hebrewWord(pattern)), replace, mark = false, line = pattern)
     private fun ru(pattern: String, replace: String) = Rule(Stage.RU, Regex(word(pattern)), replace, line = pattern)
     private fun en(pattern: String, replace: String, mark: Boolean = true) =
         Rule(Stage.EN, Regex(word(pattern)), replace, mark, pattern)
@@ -64,6 +70,21 @@ object Glossary {
         // Hebrew replaced in place before the first model: «הר המכוש» came out «Гора Миннесс», «Мише Нетанце»
         // (Iran item of 07.12); English left in the Hebrew keeps its case through both models («горе Пикакс»)
         he("הר המכוש", "Mount Pickaxe"),
+        // journal of 07.12 (Tirgum 1.0.4), checked through this engine 08.12. «צירים» are roads here: both models made
+        // them «axes» or «delegates»; as «כבישים» they come out «дороги»
+        heFix("(חסמו|חוסמים|חוסמות|לחסום|חסימת|נחסמו)\\s+(?:את\\s+)?צירים", "$1 כבישים"),
+        heFix("צירי\\s+(?:ה)?תנועה", "כבישים"),
+        heFix("ציר\\s+נמל\\s+התעופה", "כביש נמל התעופה"),
+        // words that both models got wrong: «Ребе Магор», «усечено и проветривается», «Да Компания»
+        heMark("האדמו\"ר מגור", "Гурский ребе"),
+        heMark("מורדם ומונשם", "в медикаментозной коме, на ИВЛ"),
+        heMark("מורדמת ומונשמת", "в медикаментозной коме, на ИВЛ"),
+        heMark("yes", "yes"),
+        heMark("ג'יי-די ואנס", "Джей Ди Вэнс"),
+        heMark("היימנוט קסאו", "Хайманот Касау"),
+        heMark("שפת אמת", "Сфат Эмет"),
+        heMark("חדשות 12", "«Новости 12»"),
+        heMark("כאן חדשות", "«Кан Новости»"),
 
         // English between the models, replaced in place: a mark has no case and moves the words around it («ЦАХАЛ
         // бойца», «МАДА группа», measured on the news of 07.12), so the built-in rules give the second model English it
@@ -108,6 +129,13 @@ object Glossary {
         ru("Майкл", "Михаэль"),
         ru("Дэвид(\\p{L}*)", "Давид$1"),
         ru("Эйзенкот(\\p{L}*)", "Айзенкот$1"),
+        // journal of 07.12
+        ru("[\"«]?Шабах(а|у|ом|е)?[\"»]?", "ШАБАК$1"),
+        ru("Барр(а|у|ом|е)?", "Бар$1"),
+        ru("Херцог(\\p{L}*)", "Герцог$1"),
+        ru("фон\\s+дер\\s+Лей(?:н|не|ен)", "фон дер Ляйен"),
+        ru("Аракк?и", "Аракчи"),
+        ru("((?:млн|млрд|тыс)\\.?|миллион\\p{L}*|миллиард\\p{L}*)\\s+(?:нити|шейк\\p{L}*|шейков)", "$1 шекелей"),
         ru("(?:Гоффман|Гуфман)(\\p{L}*)", "Гофман$1"),
         ru("зини", "Зини"),
         ru("председател(ь|я|ю|ем|е)\\s+Яшар[а]?!?", "председател$1 партии «Яшар!»"),

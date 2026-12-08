@@ -110,7 +110,7 @@ private fun Screen(app: Tirgum) {
                 }
                 var journaling by remember { mutableStateOf(app.journaling) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Журнал переводов: иврит и перевод, последние ${Journal.KEEP}, только на телефоне", Modifier.weight(1f))
+                    Text("Журнал переводов: иврит, английский и перевод, последние ${Journal.KEEP}, только на телефоне", Modifier.weight(1f))
                     Switch(journaling, { journaling = it; app.journaling = it })
                 }
                 var entries by remember { mutableIntStateOf(app.journal.count()) }
@@ -128,6 +128,10 @@ private fun Screen(app: Tirgum) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Модели", fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Большая модель иврита: OPUS-MT, Helsinki-NLP, лицензия CC-BY 4.0.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 for (p in Packs.ALL) {
                     var progress by remember { mutableStateOf<Float?>(null) }
                     var error by remember { mutableStateOf<String?>(null) }
@@ -158,6 +162,30 @@ private fun Screen(app: Tirgum) {
                         }
                     }
                 }
+            }
+        }
+
+        // ---- Hebrew model switch (Igor 08.12) ----
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                var big by remember { mutableStateOf(app.bigHebrew) }
+                val bigReady = remember(refresh) { app.store.isReady(Packs.HEEN_BIG) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Иврит → английский: большая модель OPUS-MT", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                    Switch(big, { big = it; app.bigHebrew = it })
+                }
+                Text(
+                    "Точнее в заголовках и редких словах, но в несколько раз медленнее. Выключено: маленькая модель Mozilla.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    when {
+                        !big -> "Сейчас переводит: маленькая (Mozilla tiny)"
+                        bigReady -> "Сейчас переводит: большая (OPUS-MT)"
+                        else -> "⚠️ Большая модель не скачана: пока переводит маленькая. Скачай её выше."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
 

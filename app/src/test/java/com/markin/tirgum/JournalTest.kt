@@ -16,6 +16,10 @@ class JournalTest {
         assertTrue(all.first().contains("שלום 7\nשורה"))
         assertTrue(all[all.size - 2].contains("Привет 205\n\nабзац"))
         assertTrue(all.last().contains("⚠️ Ошибка: нет модели"))
+        j.add("שלום", "he", "ru", 5, "Привет", null, "1.0.5", english = "Hello", model = "big", cached = true)
+        val last = j.read().last()
+        assertTrue(last.contains("he→en big · из кэша"))
+        assertTrue(last.contains("שלום\n${Journal.ENGLISH}\nHello\n${Journal.SPLIT}\nПривет"))
         j.clear()
         assertEquals(0, j.count())
     }
