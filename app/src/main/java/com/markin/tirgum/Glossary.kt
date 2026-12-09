@@ -58,6 +58,17 @@ object Glossary {
     /** A Hebrew regular expression replaced in place, still Hebrew, by words the models translate well. */
     private fun heFix(pattern: String, replace: String) =
         Rule(Stage.HE, Regex(hebrewWord(pattern)), replace, mark = false, line = pattern)
+    /**
+     * A Hebrew regular expression replaced in place by English, which keeps its case through both models («Doron
+     * Kadosh»). A prefix letter stays apart from it: «ומצ"ח» → «ו the Military Police», not «וthe Military Police».
+     */
+    private fun heEn(pattern: String, english: String) =
+        Rule(Stage.HE, Regex(hebrewWord("([$PREFIXES]?)(?:$pattern)")), "$1$GLUE$english", mark = false, line = pattern)
+
+    /** Between a prefix letter and the English of [heEn]: a space after a letter, nothing otherwise. */
+    private const val GLUE = '\u0001'
+    private val GLUE_AFTER_LETTER = Regex("(?<=\\p{L})$GLUE")
+
     /** As [heMark] with a regular expression. */
     private fun heMarkRe(pattern: String, russian: String) =
         Rule(Stage.HE, Regex(hebrewWord(pattern)), russian, mark = true, line = pattern)
@@ -95,9 +106,10 @@ object Glossary {
         heMark("ש\"ס", "ШАС"),
         // «ישר» is also the word «straight»: the party only in quotes, with «!», or after «מפלגת» / «מו"מ של». In quotes
         // it becomes «מפלגת ישר» first: «ב"ישר!"» as a bare mark came out «в «Яшар!» году» (Mac 08.12)
-        heFix("(?<=מפלגת\\s)[\"״”“]ישר!?[\"״”“]", "ישר"),
+        // journal of 1.0.9: «סיעת ישר» came out «прямой фракции», «מפלגת 'ישר'» (single quotes) «Яшар» without «!»
+        heFix("(?<=(?:מפלגת|סיעת)\\s)[\"״”“'׳]ישר!?[\"״”“'׳]", "ישר"),
         heFix("([בלמוש]?)[\"״”“]ישר!?[\"״”“]", "$1מפלגת ישר"),
-        heMarkRe("ישר!|(?<=מפלגת\\s)ישר|(?<=מו[\"״]מ\\sשל\\s)ישר", "«Яшар!»"),
+        heMarkRe("ישר!|(?<=(?:מפלגת|סיעת)\\s)ישר|(?<=מו[\"״]מ\\sשל\\s)ישר", "«Яшар!»"),
         // the German chancellor came out «Мерец», «Марч»; «מרצ» with a plain צ is the Israeli party Meretz. Journal of
         // 1.0.8: «בדבריו ציין מרץ» a line after «פרידריך מרץ» came out «Мерец отметил», so once he is named, a bare
         // «מרץ» further on is «הקנצלר מרץ» too («במרץ», «in March», keeps its prefix and stays)
@@ -121,6 +133,37 @@ object Glossary {
         heMark("גיל לימון", "Гиль Лимон"),
         heMark("יואלי ברים", "Йоэли Брим"),
         heMark("נטורי קרתא", "«Нетурей Карта»"),
+        // journal of 1.0.9 (08–09.12): words without vowels read as other words. «תמונה ל…» (will be appointed) came out
+        // «photo» three times («Шире показали фотографию на сервере наследия», «Мейрав Коэн фото председателя»),
+        // «השבעת» (the swearing-in of) «Seven», «יעקב אשר» «Jacob who», «לסדרה» (back to normal) «to series»
+        heFix("תמונה(?=\\s+ל)", "תתמנה"),
+        heFix("(?<=תתמנה\\s)לשרת", "לתפקיד השרה של"),
+        heFix("תפקיד\\s+שרה(?!\\p{L})", "תפקיד של שרה בממשלה"),
+        heFix("(?<=לו[\"״]ז\\s)יום\\s+השבעת(?=\\s+(?:ה)?ממשלה)", "ליום ההשבעה של"),
+        heFix("השבעת(?=\\s+(?:ה)?ממשלה)", "ההשבעה של"),
+        // only before a verb: «יו"ר יהדות התורה יעקב אשר במעמד…» came out fine, and English there moved the words around
+        heEn("יעקב\\s+אשר(?=\\s+(?:יכהן|ימונה|יהיה|הודיע|אמר|מסר|טען|כתב))", "Yaakov Asher"),
+        heFix("(?<=חוזרת\\s(?:בהדרגה\\s)?)לסדרה", "לשגרה"),
+        heFix("כדורי(?=\\s+(?:ה)?קפטגון)", "גלולות"),
+        heEn("מצ[\"״”]ח", "the Military Police"),
+        heFix("הפזורה\\s+הבדואית", "הכפרים הבדואים בנגב"),
+        heFix("נעדרו", "לא נכחו"),
+        heFix("(אינה|אינם|אינו|אינן)\\s+על\\s+דעת(ם|ו|ה|י|נו)", "$1 בהסכמת$2"),
+        heFix("(?<=(?:ראש|לראש)\\s)המוסד", "the Mossad"),
+        heMarkRe("למסות\\s+את\\s+העשירים", "обложить налогом богатых"),
+        heFix("מגדל\\s+אל[-־]?ממלכה", "מגדל הממלכה"),
+        heFix("חה[\"״”]כ", "ח\"כ"),
+        heFix("גוש(?=\\s+איזנקוט)", "הגוש של"),
+        // names that came out five ways in one day: Пароша, Фарш, Праш, Перош; Голдкнафф; «Зоран Мадани»
+        heEn("(?:(?<=מאיר\\s)|(?<=הרב\\s)|(?<=חברי\\sהכנסת\\s))פרוש|פרוש(?=\\s+ושטארק)", "Porush"),
+        heEn("שטארק", "Shtark"),
+        heEn("גולדקנופף", "Goldknopf"),
+        heEn("זוהראן\\s+ממדאני", "Zohran Mamdani"),
+        heEn("ממדאני", "Mamdani"),
+        heEn("דן\\s+אכדיה", "Dan Accadia"),
+        heEn("עמית\\s+סגל", "Amit Segal"),
+        // «שלו» is also «his»: «יונתן שלו» at the start of a piece came out «Его Джонатан»
+        heEn("יונתן\\s+שלו", "Yonatan Shalev"),
 
         // English between the models, replaced in place: a mark has no case and moves the words around it («ЦАХАЛ
         // бойца», «МАДА группа», measured on the news of 07.12), so the built-in rules give the second model English it
@@ -153,11 +196,28 @@ object Glossary {
         en("a\\.m\\.", "in the morning", mark = false),
         en("p\\.m\\.", "pm", mark = false),
         en("(?:dispatch(?:er)?|call center|emergency center)\\s+(10[0-6])", "the $1 hotline", mark = false),
+        en("(?:the\\s+)?(10[0-6])th\\s+[Pp]recinct", "the $1 hotline", mark = false),
         en("[Ee]xclusive\\s+exposure(?:\\s+of)?", "Exclusive report by", mark = false),
         // «חילי טרופר» came out «The Tropper Corps», «Heli Trooper», «Trooper expressed», «The Trumper's Post»
         en("(?:[Tt]he\\s+)?Tropper\\s+Corps|H[ei]li\\s+Tr(?:oo|o|u)m?pp?er", "Hili Tropper", mark = false),
         en("Tr(?:oo|u)m?per(?='s|\\s+expressed|\\s+said|\\s+wrote)", "Tropper", mark = false),
-        en("(?:the\\s+)?inauguration(?=\\s+of\\s+the\\s+(?:new\\s+)?government|\\s+on\\s+(?:Sun|Mon|Tues|Wednes|Thurs)day)", "the swearing-in", mark = false),
+        // journal of 1.0.9: השבעה is the oath, not an inauguration («Инаугурация нового премьер-министра», «24 часа до
+        // инаугурации»); «hostage-taking deal» turned the hostage deal into «сделка по захвату заложников»
+        en("[Ii]nauguration", "swearing-in", mark = false),
+        en("hostage[-\\s]taking\\s+deal", "hostage deal", mark = false),
+        en("Attorney(?=\\s+\\p{Lu})(?!\\s+General)", "lawyer", mark = false),
+        en("(?:placed|laid)\\s+on\\s+the\\s+Knesset\\s+table", "submitted to the Knesset", mark = false),
+        en("(?:regular|ordinary)\\s+majority", "simple majority", mark = false),
+        en("President's\\s+House", "President's Residence", mark = false),
+        en("traditional\\s+picture", "traditional photo", mark = false),
+        en("[Bb]asic\\s+lines", "guidelines", mark = false),
+        en("Gush\\s+Eisenkot", "the Eisenkot bloc", mark = false),
+        en("[Rr]eserve\\s+soldier", "reservist", mark = false),
+        en("For\\s+the\\s+[Gg]overnment's\\s+(?:inauguration|swearing-in)", "Ahead of the swearing-in of the government", mark = false),
+        en("returning\\s+to\\s+normal(?!\\s+life)", "returning to normal life", mark = false),
+        en("[Tt]he\\s+move\\s+comes\\s+after", "This happened after", mark = false),
+        en("Palestinian\\s+reports(?=\\s*:)", "Palestinian media", mark = false),
+        en("(?:[Dd]ocumentation|[Rr]ecord)\\s+of(?=\\s)", "Footage of", mark = false),
 
         // Russian
         ru("Шин[-‑–\\s]?[БбШш]\\p{L}*|ШАШин\\p{L}*", "ШАБАК"),
@@ -215,7 +275,7 @@ object Glossary {
         ru("Тропперс?(\\p{L}*)", "Тропер$1"),
         ru("H[ei]li\\s+Tr\\p{L}+", "Хили Тропер"),
         ru("Хели(?=\\s+Тропер)", "Хили"),
-        ru("(?:Берб|Бехрб|Бехарб|Бахарб|Бахрав|Бахарав)[-‑–]Миар(а|ы|е|у|ой)", "Бахарав-Миар$1"),
+        ru("(?:Берб|Бехрб|Бехарб|Бахарб|Бхарб|Бахрав|Бахарав)[-‑–]Миар(а|ы|е|у|ой)", "Бахарав-Миар$1"),
         ru("Луис(\\p{L}*)\\s+Херр?(\\p{L}*)", "Луис$1 Хар$2"),
         ru("Мерман(\\p{L}*)", "Марман$1"),
         ru("Эксклюзивн\\p{L}*\\s+(?:отч[её]т|экспозици\\p{L}*|разоблачени\\p{L}*)\\s+(?:по|от|о)", "Эксклюзив:"),
@@ -223,6 +283,21 @@ object Glossary {
         ru("[«\"]?Haaretz[»\"]?", "«Гаарец»"),
         ru("К[аеэ]н[иье]евск(\\p{L}*)", "Канаевск$1"),
         ru("(?:Отчет|Отчёт)(?=\\s+(?:в|из)\\s+\\p{Lu})", "Сообщение"),
+        // journal of 1.0.9
+        ru("(?:был|была|были)\\s+ранен(?:а|ы)?\\s+в\\s+умеренной\\s+манере", "получил ранения средней тяжести"),
+        ru("ранен(а|ы)?\\s+в\\s+умеренной\\s+манере", "ранен$1 средней тяжести"),
+        ru("в\\s+умеренной\\s+манере", "средней тяжести"),
+        ru("Палестинские\\s+доклады", "Палестинские СМИ"),
+        ru("Графико\\p{L}*", "Расписание"),
+        ru("[Кк]аптаг[оу]н\\p{L}*", "каптагона"),
+        ru("Арагчи|Арахчи", "Аракчи"),
+        ru("Голдкн[ао]фф?(\\p{L}*)|Гольдкн[ао]фф(\\p{L}*)|Голдкнопф(\\p{L}*)", "Гольдкнопф$1$2$3"),
+        ru("Азул(?:е|аи|аий)(?!\\p{L})", "Азулай"),
+        ru("(?:Пор|Пар|Пр|Пер)[оау]?ш(а|у|ем|е)?(?=\\s+и\\s+[ШС]тарк)", "Поруш$1"),
+        ru("Старк(\\p{L}*)", "Штарк$1"),
+        ru("Сигал(\\p{L}*)", "Сегал$1"),
+        ru("(?:Dan\\s+Acc?adia|Дан\\p{L}*\\s+Акк?ади\\p{L}*|Дэн\\p{L}*\\s+Акк?ади\\p{L}*)", "«Дан Акадия»"),
+        ru("Зо(?:х|а)?ран(\\p{L}*)\\s+Мам?дани", "Зохран$1 Мамдани"),
     )
 
     /** The rules of the user's file and the lines it could not read («3: …»). */
@@ -287,10 +362,25 @@ object Glossary {
      * opening quote stands at the start or after a space or bracket, a closing one before a space, a sign or the end.
      */
     fun quotes(text: String): String =
-        text.replace(OPEN_QUOTE, "«").replace(CLOSE_QUOTE, "»")
+        text.replace(SPACED_OPEN, "«").replace(OPEN_QUOTE, "«").replace(CLOSE_QUOTE, "»")
+
+    /** «Председатель " Ликуда»» (journal of 1.0.9): a straight quote and a space before a word that a «»» closes. */
+    private val SPACED_OPEN = Regex("(?<=^|\\s)\"\\s+(?=\\p{L}[^\"«»\\n]*»)")
 
     private val OPEN_QUOTE = Regex("(?<=^|[\\s(\\[:—–-])\"(?=\\S)")
     private val CLOSE_QUOTE = Regex("(?<=\\S)\"(?=$|[\\s.,;:!?)\\]…—–-])")
+
+    /**
+     * The first letter of [ru] capital when the source starts with one (Hebrew has none: then always). Journal of 1.0.9:
+     * «The «Яхадут ха-Тора» faction signed…» came out «фракция «Яхадут ха-Тора» подписала…».
+     */
+    fun capitalLike(ru: String, source: String): String {
+        val s = source.firstOrNull { it.isLetter() } ?: return ru
+        if (s.isLowerCase()) return ru
+        val i = ru.indexOfFirst { it.isLetterOrDigit() }
+        if (i < 0 || !ru[i].isLowerCase()) return ru
+        return ru.substring(0, i) + ru[i].uppercaseChar() + ru.substring(i + 1)
+    }
 
     /** The translator keeps a number as it is: 9301, 9302… */
     const val MARK_BASE = 9301
@@ -304,6 +394,7 @@ object Glossary {
         val ru = mutableListOf<String>()
         var out = text
         for (r in rules) if (r.stage == stage && !r.mark) out = r.find.replace(out) { expand(r.replace, it) }
+        out = out.replace(GLUE_AFTER_LETTER, " ").replace(GLUE.toString(), "")
         for (r in rules) if (r.stage == stage && r.mark) out = r.find.replace(out) { m ->
             ru += expand(r.replace, m)
             markOf(first + ru.size - 1)
