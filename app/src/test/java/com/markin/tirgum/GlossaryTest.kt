@@ -175,6 +175,11 @@ class GlossaryTest {
         assertEquals("Zohran Mamdani, Mamdani, Goldknopf, Dan Accadia, Amit Segal", he("זוהראן ממדאני, ממדאני, גולדקנופף, דן אכדיה, עמית סגל").first)
         val tax = he("\"למסות את העשירים\"")
         assertEquals("\"9301\"" to listOf("обложить налогом богатых"), tax)
+        // journal of the evening of 09.12
+        assertEquals("חלוקת תיקי השרים; החזרת כל החטופים; השבת הקרובה", he("חלוקת התיקים; השבת כל החטופים; השבת הקרובה").first)
+        assertEquals("לטפל באופן לא פוליטי", he("לטפל באורח ממלכתי").first)
+        assertEquals("(Attached: מסמכי; מצורפים: Yaniv Asor", he("(מצורפים מסמכי; מצורפים: יניב עשור").first)
+        assertEquals(listOf("«Раам»", "разведбатальона «Харув»"), he("רע\"מ; סיירת חרוב").second)
         // «Yashar!» after «סיעת» and in single quotes
         assertEquals(listOf("«Яшар!»", "«Яшар!»"), he("נציג סיעת ישר; עם מפלגת 'ישר' בראשות").second)
         assertEquals("ישר ולעניין", he("ישר ולעניין").first)
@@ -185,6 +190,7 @@ class GlossaryTest {
         assertEquals("lawyer Uri Applebom", en("Attorney Uri Applebom"))
         assertEquals("were submitted to the Knesset; a simple majority; the President's Residence; a traditional photo", en("were placed on the Knesset table; a regular majority; the President's House; a traditional picture"))
         assertEquals("with the Eisenkot bloc; Palestinian media: x; Footage of roadblocks", en("with Gush Eisenkot; Palestinian reports: x; Record of roadblocks"))
+        assertEquals("the ministers will take the oath", en("the ministers will be sworn in"))
         assertEquals("reservist arrested; returning to normal life. This happened after", en("Reserve soldier arrested; returning to normal. The move comes after"))
 
         val fix = { s: String -> Glossary.fixRussian(s, Glossary.BUILT_IN) }
@@ -192,6 +198,7 @@ class GlossaryTest {
         assertEquals("Палестинские СМИ: Аракчи, Гольдкнопф, Гольдкнопфа", fix("Палестинские доклады: Арагчи, Голдкнафф, Голдкнаффа"))
         assertEquals("Азулай, Азулай; Поруша и Штарк; Поруш и Штарка; Амитом Сегалом", fix("Азуле, Азулаи; Пароша и Старк; Праш и Старка; Амитом Сигалом"))
         assertEquals("в отеле «Дан Акадия», к «Дан Акадия»", fix("в отеле Dan Acadia, к Дэну Акадии"))
+        assertEquals("Мири Регев, Мири Регева", fix("Мири Реджев, Мири Реджева"))
         assertEquals("Мэр Зохран Мамдани", fix("Мэр Зоаран Мадани"))
         assertEquals("тысяч таблеток каптагона; Расписание на день", fix("тысяч таблеток каптагоня; Графико на день"))
         assertEquals("Председатель «Ликуда» Нетаньяху", fix("Председатель \" Ликуда» Нетаньяху"))

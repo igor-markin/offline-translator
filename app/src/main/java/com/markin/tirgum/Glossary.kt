@@ -164,6 +164,17 @@ object Glossary {
         heEn("עמית\\s+סגל", "Amit Segal"),
         // «שלו» is also «his»: «יונתן שלו» at the start of a piece came out «Его Джонатан»
         heEn("יונתן\\s+שלו", "Yonatan Shalev"),
+        // journal of 1.0.9, evening of 09.12: «חלוקת התיקים» (the portfolios) «Handing out the files», «השבת החטופים» (the
+        // return of the hostages) «since Shabbat, the kidnapped rule», «רע"מ» (Ra'am) «IRGC», «מצורפים» (attached)
+        // «Cursed are», «באורח ממלכתי» «stately» → «в величенном образом»
+        heFix("חלוקת\\s+התיקים", "חלוקת תיקי השרים"),
+        heFix("השבת(?=\\s+(?:כל\\s+|כלל\\s+)?(?:ה)?חטופים)", "החזרת"),
+        heMarkRe("רע[\"״”]מ", "«Раам»"),
+        heEn("מצורפים(?!\\s*:)", "Attached:"),
+        heFix("באורח\\s+ממלכתי", "באופן לא פוליטי"),
+        heFix("המכבים", "the Maccabees"),
+        heEn("יניב\\s+עשור", "Yaniv Asor"),
+        heMarkRe("סיירת\\s+חרוב", "разведбатальона «Харув»"),
 
         // English between the models, replaced in place: a mark has no case and moves the words around it («ЦАХАЛ
         // бойца», «МАДА группа», measured on the news of 07.12), so the built-in rules give the second model English it
@@ -213,6 +224,7 @@ object Glossary {
         en("[Bb]asic\\s+lines", "guidelines", mark = false),
         en("Gush\\s+Eisenkot", "the Eisenkot bloc", mark = false),
         en("[Rr]eserve\\s+soldier", "reservist", mark = false),
+        en("will\\s+be\\s+sworn\\s+in", "will take the oath", mark = false),
         en("For\\s+the\\s+[Gg]overnment's\\s+(?:inauguration|swearing-in)", "Ahead of the swearing-in of the government", mark = false),
         en("returning\\s+to\\s+normal(?!\\s+life)", "returning to normal life", mark = false),
         en("[Tt]he\\s+move\\s+comes\\s+after", "This happened after", mark = false),
@@ -289,6 +301,7 @@ object Glossary {
         ru("в\\s+умеренной\\s+манере", "средней тяжести"),
         ru("Палестинские\\s+доклады", "Палестинские СМИ"),
         ru("Графико\\p{L}*", "Расписание"),
+        ru("Реджев(\\p{L}*)", "Регев$1"),
         ru("[Кк]аптаг[оу]н\\p{L}*", "каптагона"),
         ru("Арагчи|Арахчи", "Аракчи"),
         ru("Голдкн[ао]фф?(\\p{L}*)|Гольдкн[ао]фф(\\p{L}*)|Голдкнопф(\\p{L}*)", "Гольдкнопф$1$2$3"),
