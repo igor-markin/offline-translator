@@ -142,7 +142,7 @@ class Engine(private val dirs: () -> Map<String, File>, private val rules: () ->
                 for ((j, k) in lost.withIndex()) done[k] = plain[j]
             }
             for ((k, item) in items.withIndex()) {
-                out[item.index] = if (to == "ru") Glossary.fixRussian(done[k]!!, rules) else done[k]!!
+                out[item.index] = if (to == "ru") Glossary.capitalLike(Glossary.fixRussian(done[k]!!, rules), texts[k]) else done[k]!!
             }
         }
         fun join(list: List<String>) = pieces.indices.joinToString("") { pieces[it].before + list[it] + pieces[it].after }
@@ -262,7 +262,8 @@ object Text {
         // a list mark stays as it is
         BULLET.find(core)?.let { if (it.range.last + 1 < core.length) { before += it.value; core = core.substring(it.range.last + 1) } }
         // «דיווח: …», «ארה"ב: …»: the second model drops a short heading before a colon («Report: Major General…»
-        // → «Ницан Алон…», measured 07.12), so the heading goes as a piece of its own
+        // → «Ницан Алон…», measured 07.12), so the heading goes as a piece of its own. Up to seven words: journal of
+        // 1.0.9, «גרסאות סותרות במגעים הקואליציוניים:» (four) and «חשיפה של גידי וייץ ב"הארץ":» were dropped too
         val head = HEAD.find(core)
         if (head != null) {
             out += Piece(before, head.groupValues[1], "", true)
@@ -273,7 +274,7 @@ object Text {
     }
 
     private val BULLET = Regex("^[-–—•*·]\\s+")
-    private val HEAD = Regex("^([^\\s:]+(?:\\s[^\\s:]+){0,2}:)(\\s+)(?=\\S+(?:\\s+\\S+){2})")
+    private val HEAD = Regex("^([^\\s:]+(?:\\s[^\\s:]+){0,6}:)(\\s+)(?=\\S+(?:\\s+\\S+){2})")
 
     private fun isInvisible(c: Char) = c == '​' || c == '‎' || c == '‏' || c == '﻿'
 

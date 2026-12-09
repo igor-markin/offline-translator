@@ -21,6 +21,15 @@ class TextTest {
         assertEquals(listOf("דיווח:", "האלוף ניצן אלון הוא המועמד", "שעה: 10:30"), pieces.filter { it.translate }.map { it.text })
     }
 
+    @Test fun longerHeadingApart() {
+        // journal of 1.0.9: a heading of four words before a colon vanished from the Russian
+        val s = "גרסאות סותרות במגעים הקואליציוניים: בש\"ס מכחישים כל קשר עם גוש איזנקוט"
+        assertEquals(listOf("גרסאות סותרות במגעים הקואליציוניים:", "בש\"ס מכחישים כל קשר עם גוש איזנקוט"), Text.split(s).filter { it.translate }.map { it.text })
+        // a colon after eight words is a sentence, not a heading
+        val long = "אחד שתיים שלוש ארבע חמש שש שבע שמונה: תשע עשר אחת עשרה"
+        assertEquals(listOf(long), Text.split(long).filter { it.translate }.map { it.text })
+    }
+
     @Test fun emojiStay() {
         val s = "7️⃣2️⃣0️⃣2️⃣ זו ההזדמנות שלכם 🥂✨\n➕ ספריית VOD ענקית\n🎁 Netflix"
         val pieces = Text.split(s)

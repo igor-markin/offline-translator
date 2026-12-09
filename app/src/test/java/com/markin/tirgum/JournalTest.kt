@@ -24,6 +24,12 @@ class JournalTest {
         assertTrue(j.read().last().contains("· 900 мс · he→en big · ядер 4 · очередь 1200 мс · загрузка 2100 мс · Tirgum 1.0.8"))
         j.add("שלום", "he", "ru", 5, "Привет", null, "1.0.8", wait = 0)
         assertTrue(j.read().last().contains("· 5 мс · Tirgum 1.0.8"))
+        j.add("שלום", "he", "ru", 0, "Привет", null, "1.0.10", model = "big", threads = 4, wait = 3000, joined = true)
+        assertTrue(j.read().last().contains("· 0 мс · he→en big · ядер 4 · ждал такой же перевод · очередь 3000 мс · Tirgum"))
+        j.add("שלום", "he", "ru", 800, "Привет", null, "1.0.10", wait = 2, idleMin = 12)
+        assertTrue(j.read().last().contains("· 800 мс · простой 12 мин · очередь 2 мс · Tirgum"))
+        j.add("שלום", "he", "ru", 800, "Привет", null, "1.0.10", idleMin = 0)
+        assertTrue(!j.read().last().contains("простой"))
         j.clear()
         assertEquals(0, j.count())
     }

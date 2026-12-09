@@ -135,6 +135,7 @@ class GlossaryTest {
         assertEquals("report to the 100 hotline.", en("report to dispatch 100."))
         assertEquals("*Exclusive report by Yoli Barim, News 13*", en("*Exclusive exposure of Yoli Barim, News 13*"))
         assertEquals("report to the 100 hotline.", en("report to dispatcher 100."))
+        assertEquals("report to the 100 hotline.", en("report to the 100th Precinct."))
         assertEquals("Hili Tropper decided; Hili Tropper decided; Tropper expressed; The Tropper's Post", en("Heli Trooper decided; The Tropper Corps decided; Trooper expressed; The Trumper's Post"))
         assertEquals("before the swearing-in on Thursday; the swearing-in of the government", en("before the inauguration on Thursday; the inauguration of the government"))
         val fix = { s: String -> Glossary.fixRussian(s, Glossary.BUILT_IN) }
@@ -146,5 +147,63 @@ class GlossaryTest {
         assertEquals("Гиди Вайц в «Гаарец»: Как показала «Гаарец»", fix("Гвиди Вайц в «Гаарец»: Как показала Haaretz"))
         assertEquals("Шломо Канаевский, сын Хаима Канаевского", fix("Шломо Каниевский, сын Хаима Кеньевского"))
         assertEquals("Сообщение в Иране: Танкер", fix("Отчет в Иране: Танкер"))
+    }
+
+    @Test fun journalOf109() {
+        fun he(s: String) = Glossary.mark(s, Glossary.BUILT_IN, Stage.HE)
+        // homographs: «תמונה ל…» is «will be appointed», not «picture»; «לשרת» after it is a minister, not a server
+        assertEquals("מירב כהן תתמנה ליו\"ר הוועדה", he("מירב כהן תמונה ליו\"ר הוועדה").first)
+        assertEquals("שירה שפירא תתמנה לתפקיד השרה של המורשת", he("שירה שפירא תמונה לשרת המורשת").first)
+        assertEquals("צילום: תמונה של הכנסת", he("צילום: תמונה של הכנסת").first)
+        assertEquals("לא קיבלה תפקיד של שרה בממשלה", he("לא קיבלה תפקיד שרה").first)
+        assertEquals("לקראת ההשבעה של הממשלה", he("לקראת השבעת הממשלה").first)
+        assertEquals("לו\"ז ליום ההשבעה של הממשלה ה-38", he("לו\"ז יום השבעת הממשלה ה-38").first)
+        assertEquals("Yaakov Asher יכהן כסגן שר", he("יעקב אשר יכהן כסגן שר").first)
+        assertEquals("יו\"ר 9301 יעקב אשר במעמד", he("יו\"ר יהדות התורה יעקב אשר במעמד").first)
+        assertEquals("חוזרת בהדרגה לשגרה", he("חוזרת בהדרגה לסדרה").first)
+        assertEquals("אלפי גלולות קפטגון", he("אלפי כדורי קפטגון").first)
+        assertEquals("ו the Military Police עצרו", he("ומצ\"ח עצרו").first)
+        assertEquals("שלא נכחו ולא נכחו", he("שנעדרו ונעדרו").first)
+        assertEquals("אינה בהסכמתם", he("אינה על דעתם").first)
+        assertEquals("כמשנה לראש the Mossad", he("כמשנה לראש המוסד").first)
+        assertEquals("המוסד לביטוח לאומי", he("המוסד לביטוח לאומי").first)
+        assertEquals("במגדל הממלכה בריאד", he("במגדל אל-ממלכה בריאד").first)
+        assertEquals("ח\"כ אזולאי:", he("חה״כ אזולאי:").first)
+        assertEquals("עם הגוש של איזנקוט", he("עם גוש איזנקוט").first)
+        // names
+        assertEquals("Porush ו Shtark; מאיר Porush; פרוש המילה", he("פרוש ושטארק; מאיר פרוש; פרוש המילה").first)
+        assertEquals("Zohran Mamdani, Mamdani, Goldknopf, Dan Accadia, Amit Segal", he("זוהראן ממדאני, ממדאני, גולדקנופף, דן אכדיה, עמית סגל").first)
+        val tax = he("\"למסות את העשירים\"")
+        assertEquals("\"9301\"" to listOf("обложить налогом богатых"), tax)
+        // journal of the evening of 09.12
+        assertEquals("חלוקת תיקי השרים; החזרת כל החטופים; השבת הקרובה", he("חלוקת התיקים; השבת כל החטופים; השבת הקרובה").first)
+        assertEquals("לטפל באופן לא פוליטי", he("לטפל באורח ממלכתי").first)
+        assertEquals("(Attached: מסמכי; מצורפים: Yaniv Asor", he("(מצורפים מסמכי; מצורפים: יניב עשור").first)
+        assertEquals(listOf("«Раам»", "разведбатальона «Харув»"), he("רע\"מ; סיירת חרוב").second)
+        // «Yashar!» after «סיעת» and in single quotes
+        assertEquals(listOf("«Яшар!»", "«Яшар!»"), he("נציג סיעת ישר; עם מפלגת 'ישר' בראשות").second)
+        assertEquals("ישר ולעניין", he("ישר ולעניין").first)
+
+        fun en(s: String) = Glossary.mark(s, Glossary.BUILT_IN, Stage.EN).first
+        assertEquals("before swearing-in: The swearing-in of the new prime minister", en("before inauguration: The inauguration of the new prime minister"))
+        assertEquals("as part of the hostage deal", en("as part of the hostage-taking deal"))
+        assertEquals("lawyer Uri Applebom", en("Attorney Uri Applebom"))
+        assertEquals("were submitted to the Knesset; a simple majority; the President's Residence; a traditional photo", en("were placed on the Knesset table; a regular majority; the President's House; a traditional picture"))
+        assertEquals("with the Eisenkot bloc; Palestinian media: x; Footage of roadblocks", en("with Gush Eisenkot; Palestinian reports: x; Record of roadblocks"))
+        assertEquals("the ministers will take the oath", en("the ministers will be sworn in"))
+        assertEquals("reservist arrested; returning to normal life. This happened after", en("Reserve soldier arrested; returning to normal. The move comes after"))
+
+        val fix = { s: String -> Glossary.fixRussian(s, Glossary.BUILT_IN) }
+        assertEquals("мужчина получил ранения средней тяжести", fix("мужчина был ранен в умеренной манере"))
+        assertEquals("Палестинские СМИ: Аракчи, Гольдкнопф, Гольдкнопфа", fix("Палестинские доклады: Арагчи, Голдкнафф, Голдкнаффа"))
+        assertEquals("Азулай, Азулай; Поруша и Штарк; Поруш и Штарка; Амитом Сегалом", fix("Азуле, Азулаи; Пароша и Старк; Праш и Старка; Амитом Сигалом"))
+        assertEquals("в отеле «Дан Акадия», к «Дан Акадия»", fix("в отеле Dan Acadia, к Дэну Акадии"))
+        assertEquals("Мири Регев, Мири Регева", fix("Мири Реджев, Мири Реджева"))
+        assertEquals("Мэр Зохран Мамдани", fix("Мэр Зоаран Мадани"))
+        assertEquals("тысяч таблеток каптагона; Расписание на день", fix("тысяч таблеток каптагоня; Графико на день"))
+        assertEquals("Председатель «Ликуда» Нетаньяху", fix("Председатель \" Ликуда» Нетаньяху"))
+        assertEquals("Фракция «Яхадут ха-Тора»", Glossary.capitalLike("фракция «Яхадут ха-Тора»", "The «Яхадут ха-Тора» faction"))
+        assertEquals("Фракция", Glossary.capitalLike("фракция", "סיעת"))
+        assertEquals("и ещё", Glossary.capitalLike("и ещё", "and more"))
     }
 }

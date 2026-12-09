@@ -69,4 +69,29 @@ class HostTranslateTest {
         for (w in listOf("Мерец", "Корпус", "Святой", "Солдат", "Трамп", "Heli", "начальнику штаба", "Haaretz", "Yoli", "по телефону", "отчет по")) assertTrue("unexpected $w", !all.contains(w))
         assertTrue("marks in the English", out.none { (it.english ?: "").contains(Regex("\\b93\\d\\d\\b")) })
     }
+
+    /** Igor's journal of Tirgum 1.0.9 (08–09.12, 59 messages), with the dictionary of 1.0.10. */
+    @Test fun journalOf109() {
+        assumeTrue(models != null && File(models, "heen/model.bin").isFile)
+        val dirs = mapOf("heen" to File(models, "heen"), "enru" to File(models, "enru"))
+        val news = text("journal-2026-12-09-v109.txt").split("\n\n=====\n\n").map { it.trim() }
+        val engine = Engine({ dirs }, { Glossary.BUILT_IN })
+        engine.ensureLoaded()
+        val t0 = System.nanoTime()
+        val out = news.map { engine.translateTraced(it, null, "ru") }
+        println("---- ${news.size} messages, ${(System.nanoTime() - t0) / 1_000_000} ms ----")
+        for (k in news.indices) println("== $k\n${out[k].english}\n--\n${out[k].text}")
+        val all = out.joinToString("\n") { it.text }
+        for (w in listOf("будет назначен", "Яаков Ашер будет", "Поруш", "Штарк", "Гольдкнопф", "Зохран Мамдани", "Башн", "Королевства",
+            "заместителя главы «Моссада»", "таблеток каптагона", "не с их согласия", "не присутствовали", "к нормальной жизни",
+            "блоком Айзенкота", "Палестинские СМИ", "средней тяжести", "приведени", "простое большинство", "сделки с заложниками")) {
+            assertTrue("missing $w", all.contains(w))
+        }
+        for (w in listOf("фото председателя", "фото для", "показали фотографию", "сервер", "Сары", "Для семи", "Якоб", "Джейкоб", "серию", "пуль", "депутаты",
+            "пропали без вести", "на их уме", "учреждения", "Аль-Хамина", "Так много", "Мадани", "Голдкнафф", "Пароша",
+            "Фарш", "Праш", "прямой фракции", "умеренной манере", "доклады", "Инаугурац", "инаугурац", "захвату заложников",
+            "регулярное большинство", "Палате президента")) {
+            assertTrue("unexpected $w", !all.contains(w))
+        }
+    }
 }

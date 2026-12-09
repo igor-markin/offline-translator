@@ -53,7 +53,9 @@ scripts/speed/run.sh DIR_WITH_THE_BIG_MODEL path/to/hebrew-text.txt 1 2 4 6
 The last 200 translations for Forkgram: the Hebrew, the English between the models (shows which model made the
 mistake), the translation, which Hebrew model translated it and whether the answer came from the cache. Since 1.0.8 also
 "queue N ms" (how long the message waited while the engine was busy) and "load N ms" (the models were loaded again, for
-example after Android unloaded the app).
+example after Android unloaded the app). Since 1.0.10 a repeat that waited for the same text in the engine says "ждал такой же перевод"
+(waited for the same translation) instead of "из кэша", and the first translation after a pause says "простой N мин" (idle
+for N minutes).
 
 ## Queue
 
@@ -61,6 +63,11 @@ Forkgram asks to translate all messages on the screen at once (journal of 08.12:
 ready after 16 s); Tirgum translates them one at a time. Several messages in one batch to the engine were tried on 08.12
 on a Mac (big model, 29 messages): not faster (35.8 s against 35.1 s), and a different translation in 26 of 29, sometimes
 bypassing the dictionary. So one at a time.
+
+Since 1.0.10 the order is not arrival order (journal of 1.0.9: in a burst of 10 new messages the last one waited 14 s for
+0.4 s of work). A message Forkgram asks for again while it waits goes first (it is on the screen now; the latest such
+request first), then the shortest. A request for a text that is already waiting or being translated joins it and gets the
+same answer.
 
 ## Dictionary of fixes
 
