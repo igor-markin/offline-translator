@@ -175,6 +175,38 @@ object Glossary {
         heFix("המכבים", "the Maccabees"),
         heEn("יניב\\s+עשור", "Yaniv Asor"),
         heMarkRe("סיירת\\s+חרוב", "разведбатальона «Харув»"),
+        // journal of 1.0.10 (10.12, 40 messages): names that came out «Lикуд», «Linkud», «Блик», «Исакту», «Зеленые»,
+        // «Барака», «Абу Рукк», «борец мили», «Амуди», «Атели»; terms «перекрытая встреча» (פגישת חפיפה), «свидетеля
+        // друзов» (העדה), «посевов» (הקליטה), «моим именем» (שמי), «супер ошибка», «ашеры» (סדרנים), «полицейское
+        // автофото» (ניידת), «кв.Т.» (טרקטורון), «Спасательные документы» (תיעוד), «ассимилированы» (יוטמעו)
+        // «ביהדות התורה» with the prefix as a bare mark came out «В «Яхадут ха-Тора» году» (as «ב"ישר!"» on 08.12)
+        heFix("ב(יהדות|דגל)\\s+התורה", "במפלגת $1 התורה"),
+        heEn("ליכוד", "Likud"),
+        heEn("ניר\\s+ברקת", "Nir Barkat"),
+        heEn("ברקת(?=\\s+(?:יצא|אמר|קרא|החליט|הגיב|טען|כתב))", "Barkat"),
+        heEn("(?<=ש)איזנקוט", "Eisenkot"),
+        heEn("כמיל\\s+אבו\\s+רוקן", "Kamil Abu Rukun"),
+        heEn("אבו\\s+רוקן", "Abu Rukun"),
+        heEn("יעקב\\s+אשר(?=\\s+(?:מיועד|צפוי|ייכנס|יקבל|יתמנה))", "Yaakov Asher"),
+        heEn("דאריו\\s+אמודי", "Dario Amodei"),
+        heEn("עמיחי\\s+אתאלי", "Amichai Atali"),
+        heEn("(?<=לדעת\\s)אתאלי", "Atali"),
+        heMark("עוצמה יהודית", "«Оцма Йехудит»"),
+        heEn("אלוף\\s+במיל[׳'’]?", "Major General in the reserves"),
+        heEn("פגישת\\s+(?:ה)?חפיפה", "handover meeting"),
+        heEn("פגישות\\s+(?:ה)?חפיפה", "handover meetings"),
+        heEn("עדה\\s+הדרוזית", "the Druze community"),
+        heEn("בית\\s+(?:ה)?משפט\\s+השלום", "the Magistrate's Court"),
+        heFix("העלייה,\\s+הקליטה", "העלייה והקליטה"),
+        heEn("(?<=ההליך\\s)יהיה\\s+שמי", "will be a roll-call vote"),
+        heEn("טעות\\s+סופר", "a slip of the tongue"),
+        heFix("סדרנים", "מאבטחים"),
+        heEn("ניידת(?:\\s+(?:ה)?משטרה)?", "a police car"),
+        heEn("טרקטורון", "a quad bike"),
+        heFix("תיעוד(?=\\s+ה)", "צילומי"),
+        heFix("(?<=התרעות\\s)(?:על\\s+פי|לפי)\\s+(?:ה)?מדיניות", "בהתאם לנהלים"),
+        heFix("יוטמע(ו)?(?=\\s)", "ישולב$1"),
+        heEn("בתי\\s+(?:ה)?עדות", "the testimony houses"),
 
         // English between the models, replaced in place: a mark has no case and moves the words around it («ЦАХАЛ
         // бойца», «МАДА группа», measured on the news of 07.12), so the built-in rules give the second model English it
@@ -230,6 +262,8 @@ object Glossary {
         en("[Tt]he\\s+move\\s+comes\\s+after", "This happened after", mark = false),
         en("Palestinian\\s+reports(?=\\s*:)", "Palestinian media", mark = false),
         en("(?:[Dd]ocumentation|[Rr]ecord)\\s+of(?=\\s)", "Footage of", mark = false),
+        // journal of 1.0.10: «Major General (res.)» → «борец мили»; «Linkud», «Blick» for Likud
+        en("L[iy]n?kud", "Likud", mark = false),
 
         // Russian
         ru("Шин[-‑–\\s]?[БбШш]\\p{L}*|ШАШин\\p{L}*", "ШАБАК"),
@@ -311,6 +345,16 @@ object Glossary {
         ru("Сигал(\\p{L}*)", "Сегал$1"),
         ru("(?:Dan\\s+Acc?adia|Дан\\p{L}*\\s+Акк?ади\\p{L}*|Дэн\\p{L}*\\s+Акк?ади\\p{L}*)", "«Дан Акадия»"),
         ru("Зо(?:х|а)?ран(\\p{L}*)\\s+Мам?дани", "Зохран$1 Мамдани"),
+        // journal of 1.0.10
+        ru("(?:L[иi]к?уд|Lи?n?кud|Linkud)(\\p{L}*)", "Ликуд$1"),
+        ru("Баракат(\\p{L}*)", "Баркат$1"),
+        ru("Anthropoic", "Anthropic"),
+        ru("Амуди|Амодей", "Амодеи"),
+        ru("Абу\\s+Рук(?:к|ун|ен)?(а|у|ом|е)?", "Абу Рукун$1"),
+        ru("[Мм]агистратск(?:ий|ого)\\s+суд(а)?(?:\\s+ФАТХа)?", "мировой суд$1"),
+        ru("[Мм]агистратск(?:ому)\\s+суду(?:\\s+ФАТХа)?", "мировому суду"),
+        ru("алии,?\\s+посев(?:ов|а)", "алии, абсорбции"),
+        ru("Атели|Аттали", "Атали"),
     )
 
     /** The rules of the user's file and the lines it could not read («3: …»). */

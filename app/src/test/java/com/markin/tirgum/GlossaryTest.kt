@@ -206,4 +206,31 @@ class GlossaryTest {
         assertEquals("Фракция", Glossary.capitalLike("фракция", "סיעת"))
         assertEquals("и ещё", Glossary.capitalLike("и ещё", "and more"))
     }
+
+    @Test fun journalOf110() {
+        fun he(s: String) = Glossary.mark(s, Glossary.BUILT_IN, Stage.HE).first
+        assertEquals("ישיבת סיעת Likud; ראש Likud", he("ישיבת סיעת הליכוד; ראש הליכוד"))
+        assertEquals("Nir Barkat קרא; ו Barkat יצא מהחדר", he("ניר ברקת קרא; וברקת יצא מהחדר"))
+        assertEquals("טראמפ: חושב ש Eisenkot יעשה; בראשות איזנקוט", he("טראמפ: חושב שאיזנקוט יעשה; בראשות איזנקוט"))
+        assertEquals("ח״כ Kamil Abu Rukun (Major General in the reserves); Abu Rukun דחה", he("ח״כ כמיל אבו רוקן (אלוף במיל׳); אבו רוקן דחה"))
+        assertEquals("יו״ר המפלגה Yaakov Asher מיועד", he("יו״ר המפלגה יעקב אשר מיועד"))
+        assertEquals("ל the Druze community; the Druze community", he("לעדה הדרוזית; העדה הדרוזית"))
+        assertEquals("handover meeting; handover meetings", he("פגישת חפיפה; פגישות חפיפה"))
+        assertEquals("ו the Magistrate's Court בפתח תקווה", he("ובית משפט השלום בפתח תקווה"))
+        assertEquals("משרד העלייה והקליטה והתפוצות", he("משרד העלייה, הקליטה והתפוצות"))
+        assertEquals("ההליך will be a roll-call vote, ובו", he("ההליך יהיה שמי, ובו"))
+        assertEquals("נפלה a slip of the tongue; תביא מאבטחים", he("נפלה טעות סופר; תביא סדרנים"))
+        assertEquals("השחיתו a police car; על a quad bike", he("השחיתו ניידת משטרה; על טרקטורון"))
+        assertEquals("צילומי החילוץ; לא הופעלו התרעות בהתאם לנהלים", he("תיעוד החילוץ; לא הופעלו התרעות על פי מדיניות"))
+        assertEquals("ישולבו במשרדים; ישולב במשרד", he("יוטמעו במשרדים; יוטמע במשרד"))
+        assertEquals("Dario Amodei; לדעת Atali; Amichai Atali", he("דאריו אמודי; לדעת אתאלי; עמיחי אתאלי"))
+        assertEquals(listOf("«Оцма Йехудит»"), Glossary.mark("סיעות עוצמה יהודית", Glossary.BUILT_IN, Stage.HE).second)
+        assertEquals("במפלגת 9301 הבהירו", he("ביהדות התורה הבהירו"))
+
+        val fix = { s: String -> Glossary.fixRussian(s, Glossary.BUILT_IN) }
+        assertEquals("лидера «Ликуд», «Ликуда»", fix("лидера «Linkud», «Lикуда»"))
+        assertEquals("Дарио Амодеи, Anthropic; Абу Рукун, Абу Рукуна; Нир Баркат, Баркатом", fix("Дарио Амуди, Anthropoic; Абу Рук, Абу Рукка; Нир Баракат, Баракатом"))
+        assertEquals("мировой суд в Петах-Тикве; к мировому суду", fix("магистратский суд ФАТХа в Петах-Тикве; к магистратскому суду"))
+        assertEquals("по делам алии, абсорбции и диаспоры", fix("по делам алии, посевов и диаспоры"))
+    }
 }
