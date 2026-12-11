@@ -20,6 +20,7 @@ the browser and 60 languages. The code is written from scratch; only the service
 | English → Russian | 3.0 base, 46.7 MB: the Firefox desktop build, larger and better than the 3.1 mobile one | Mozilla's CDN, SHA-256 checked |
 | Hebrew → English, big (optional) | OPUS-MT transformer-big, Helsinki-NLP, 2022-03-13, CC-BY 4.0; 239 MB, converted for the engine (vocabulary 60,272, intgemm8, no shortlist) | release `models-v3-heen-big` in igor-markin/tirgum-models, SHA-256 checked |
 | Dictionary of fixes | built-in fixes (Shabak, "to oust", names) and your own list in the app | `Glossary.kt` |
+| Shared dictionary | terms shared with Hebrew Live and Tirgum for Chrome (prefix letters, Russian case after a preposition); copied from `igor-markin/tirgum-core`, update with `scripts/update-core.sh`, check with `scripts/check-core.sh` | `SharedTerms.kt`, `app/src/main/assets/tirgum-core/` |
 
 Hebrew goes through English, as in Firefox: Mozilla trains pairs only with English. These are two separate engine calls,
 and the dictionary works at each step. The English is usually right ("the Shin Bet"), but the second model spoils it
