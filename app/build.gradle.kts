@@ -64,7 +64,9 @@ android {
             project.findProperty("host.lib")?.let {
                 test.systemProperty("java.library.path", it)
                 // the engine sets its own signal handlers over Java's; libjsig chains them
-                test.environment("LD_PRELOAD", "${System.getProperty("java.home")}/lib/libjsig.so")
+                val jsig = "${System.getProperty("java.home")}/lib/libjsig"
+                if (System.getProperty("os.name").startsWith("Mac")) test.environment("DYLD_INSERT_LIBRARIES", "$jsig.dylib")
+                else test.environment("LD_PRELOAD", "$jsig.so")
                 test.jvmArgs("-Dstdout.encoding=UTF-8")
             }
             test.outputs.upToDateWhen { false }

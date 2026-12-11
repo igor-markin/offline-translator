@@ -112,8 +112,18 @@ scripts/host_jni.sh /tmp/hostjni
 ```
 
 The news texts of this test are posts of a third-party Telegram channel, so they are not kept in the repository; without
-`-Phost.texts` the test is skipped. It runs with `LD_PRELOAD=libjsig.so` from the JDK: the engine installs its own
-signal handlers over Java's.
+`-Phost.texts` the test is skipped. It runs with `LD_PRELOAD=libjsig.so` from the JDK (on a Mac
+`DYLD_INSERT_LIBRARIES=libjsig.dylib`): the engine installs its own signal handlers over Java's.
+
+Model folders: Mozilla's models have one `vocab.spm`; OPUS-MT big (the `heenbig` pack) has `src.spm` and `trg.spm`,
+and the engine tells them apart by `src.spm`. If a folder holds the big model under other names (`srcvocab.spm`,
+`trgvocab.spm`), link them: `ln -s srcvocab.spm src.spm; ln -s trgvocab.spm trg.spm`.
+
+On a Mac (Apple silicon) the same two scripts work from a plain checkout: `scripts/cmake-bin.sh` takes the newest CMake of the
+Android SDK (`~/Library/Android/sdk/cmake/*/bin`, 3.22+ is needed; override with `CMAKE=`), `JAVA_HOME` must point to a
+JDK, and `scripts/host-mac.cmake` (shared by `scripts/host-jni` and `scripts/speed`) sets what the engine needs there:
+ruy instead of Accelerate, the ARM definitions, and two workarounds for the macOS 27 SDK (`-Dfdopen=fdopen` for zlib,
+`-Wno-error=vla-cxx-extension`).
 
 ## Installing instead of Offline Translator
 
