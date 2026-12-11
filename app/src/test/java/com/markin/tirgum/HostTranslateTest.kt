@@ -94,4 +94,29 @@ class HostTranslateTest {
             assertTrue("unexpected $w", !all.contains(w))
         }
     }
+
+    /** Igor's journal of Tirgum 1.0.10 (10.12, 40 messages), with the dictionary of 1.0.11. */
+    @Test fun journalOf110() {
+        assumeTrue(models != null && File(models, "heen/model.bin").isFile)
+        val dirs = mapOf("heen" to File(models, "heen"), "enru" to File(models, "enru"))
+        val news = text("journal-2026-12-10-v110.txt").split("\n\n=====\n\n").map { it.trim() }
+        val engine = Engine({ dirs }, { Glossary.BUILT_IN })
+        engine.ensureLoaded()
+        val t0 = System.nanoTime()
+        val out = news.map { engine.translateTraced(it, null, "ru") }
+        println("---- ${news.size} messages, ${(System.nanoTime() - t0) / 1_000_000} ms ----")
+        for (k in news.indices) println("== $k\n${out[k].english}\n--\n${out[k].text}")
+        val all = out.joinToString("\n") { it.text }
+        for (w in MISSING_110) assertTrue("missing $w", all.contains(w))
+        for (w in UNEXPECTED_110) assertTrue("unexpected $w", !all.contains(w))
+    }
+
+    private companion object {
+        val MISSING_110 = listOf("абсорбции", "Абу Рукун", "генерал-майор", "друз", "квадроцикл", "передаче", "Дарио Амодеи",
+            "Anthropic", "Мировой суд", "Нир Баркат", "«Ликуда»", "Айзенкот сделает", "полицейский автомобиль", "процедурами",
+            "охранников", "Атали", "Яаков Ашер", "поименн", "«Оцма Йехудит»", "«Яхадут ха-Тора»")
+        val UNEXPECTED_110 = listOf("посевов", "ассимилир", "борец", "свидетеля друзов", "кв.Т", "перекрыт", "Амуди", "Anthropoic",
+            "ФАТХ", "Lикуд", "Linkud", "Блик", "Исакту", "Зелен", "Баракат", "автофото", "политических оповещений", "ашеры",
+            "Атели", "супер ошибка", "моим именем", "году стало")
+    }
 }
