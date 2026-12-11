@@ -456,6 +456,8 @@ object Glossary {
             ru += expand(r.replace, m)
             markOf(first + ru.size - 1)
         }
+        // the dictionary shared with the other apps, in what the rules above left
+        if (stage == Stage.HE) out = SharedTerms.mark(out, ru, first)
         return out to ru
     }
 
@@ -467,7 +469,11 @@ object Glossary {
     fun unmark(out: String, ru: List<String>): String? {
         if (!keeps(out, ru)) return null
         var s = out
-        for ((i, r) in ru.withIndex()) s = Regex("(?<![0-9])" + markOf(i) + "(?![0-9])").replace(s, Regex.escapeReplacement(r))
+        for ((i, r) in ru.withIndex()) {
+            // an entry of the shared dictionary becomes the form the word before it asks for; quotes we put round it go
+            if (SharedTerms.quoted(r)) s = Regex("[\"«“„”]" + markOf(i) + "[\"»”“„]").replace(s) { m -> SharedTerms.resolve(r, s.substring(0, m.range.first)) }
+            s = Regex("(?<![0-9])" + markOf(i) + "(?![0-9])").replace(s) { m -> SharedTerms.resolve(r, s.substring(0, m.range.first)) }
+        }
         return s
     }
 

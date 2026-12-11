@@ -10,6 +10,11 @@ class Tirgum private constructor(context: Context) {
 
     @Volatile private var cached: Pair<Long, List<Rule>>? = null
 
+    init {
+        // the dictionary shared with Hebrew Live and Chrome; without the file the app works with its own rules as before
+        runCatching { SharedTerms.load(context.assets.open("tirgum-core/terms.tsv").bufferedReader().readText()) }
+    }
+
     /** The user's rules (read again when the file changed), then the built-in ones. */
     fun rules(): List<Rule> {
         val stamp = if (glossaryFile.isFile) glossaryFile.lastModified() + glossaryFile.length() else 0L
